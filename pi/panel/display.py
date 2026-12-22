@@ -14,8 +14,8 @@ class LedPanel:
         options.cols = 64
         options.hardware_mapping = config["hardware_mapping"]
         options.gpio_slowdown = config["gpio_slowdown"]
-        # The Zero has one core, shared with the panel's refresh thread. Fewer
-        # colour bits and a capped refresh rate leave time for everything else.
+        # A capped refresh rate keeps the panel's refresh thread from hogging
+        # the CPU and makes brightness steadier.
         options.pwm_bits = config["pwm_bits"]
         options.limit_refresh_rate_hz = config["limit_refresh_hz"]
         options.drop_privileges = False

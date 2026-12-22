@@ -1,6 +1,6 @@
 # Matrix panel
 
-A 64x64 Adafruit LED panel on a Raspberry Pi Zero W with the RGB Matrix Bonnet.
+A 64x64 Adafruit LED panel on a Raspberry Pi Zero 2 W with the RGB Matrix Bonnet.
 Spotify album art, drawing and weather, with pop-up notifications over any of them.
 
 ```
@@ -60,7 +60,7 @@ bash ~/matrix-panel/pi/install.sh
 It asks for the server URL and key, stops the old `matrix-agent` and starts
 `matrix-panel`. To go back: `bash ~/matrix-panel/pi/rollback.sh`.
 
-Check how fast frames draw on the real Zero (stop the service first):
+Check how fast frames draw on the Pi (stop the service first):
 
 ```bash
 sudo systemctl stop matrix-panel && cd ~/matrix-panel/pi && sudo python3 -m panel --bench
@@ -68,7 +68,7 @@ sudo systemctl stop matrix-panel && cd ~/matrix-panel/pi && sudo python3 -m pane
 
 Then `sudo systemctl start matrix-panel`.
 
-If the picture flickers or ghosts, raise `gpio_slowdown` to 2 in `pi/config.json`.
+If the picture flickers or ghosts, try `gpio_slowdown` 3 in `pi/config.json`.
 `hardware_mapping` is `adafruit-hat-pwm` (needs the GPIO4-GPIO18 solder bridge,
 which your old setup used).
 

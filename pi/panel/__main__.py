@@ -13,8 +13,8 @@ DEFAULTS = {
     "server_url": "",
     "key": "",
     "hardware_mapping": "adafruit-hat-pwm",   # "adafruit-hat" without the GPIO4-18 solder mod
-    "gpio_slowdown": 1,
-    "pwm_bits": 9,
+    "gpio_slowdown": 2,                        # what a Zero 2 W needs
+    "pwm_bits": 11,
     "limit_refresh_hz": 120,
 }
 
