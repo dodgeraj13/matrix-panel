@@ -1,6 +1,6 @@
-from PIL import Image
+from PIL import Image, ImageDraw
 
-from .. import FRAME_BYTES, SIZE
+from .. import FRAME_BYTES, SIZE, font
 
 
 class Context:
@@ -41,6 +41,15 @@ def picture(ctx, asset, index=0):
     if raw is None or len(raw) < (index + 1) * FRAME_BYTES:
         return blank()
     return Image.frombytes("RGB", (SIZE, SIZE), raw[index * FRAME_BYTES:(index + 1) * FRAME_BYTES])
+
+
+def nothing(what):
+    """Say what's missing, so an empty screen doesn't look broken."""
+    img = blank()
+    d = ImageDraw.Draw(img)
+    font.centered(d, 25, "NO " + what, (110, 130, 160))
+    font.centered(d, 34, "YET", (110, 130, 160))
+    return img
 
 
 def clock_text(t):

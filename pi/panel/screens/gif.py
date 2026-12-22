@@ -1,5 +1,5 @@
 from .. import FRAME_BYTES
-from .base import Screen, picture
+from .base import Screen, nothing, picture
 
 
 class Gif(Screen):
@@ -24,4 +24,6 @@ class Gif(Screen):
         return min(40, 1000 // max(1, min(durations))) if len(durations) > 1 else 0
 
     def render(self, ctx):
+        if not ctx.data.get("asset"):
+            return nothing("GIF")
         return picture(ctx, ctx.data.get("asset"), self._index(ctx))
