@@ -158,7 +158,12 @@ def spotify_callback(request: Request, state: str = "", code: str = ""):
     if not name or until < time.time() or not code:
         raise HTTPException(400, "That sign-in link has expired, start again")
     panel = request.app.state.panels[name]
-    panel.data["spotify"] = request.app.state.spotify.exchange(code)
+    try:
+        panel.data["spotify"] = request.app.state.spotify.exchange(code)
+    except Exception as error:
+        print("[spotify] sign-in failed: %r" % error, flush=True)
+        raise HTTPException(502, "Spotify refused the sign-in. Check the server's client id, "
+                                 "client secret and redirect address")
     panel.player.next_sample = 0
     panel.save()
     return RedirectResponse("/")

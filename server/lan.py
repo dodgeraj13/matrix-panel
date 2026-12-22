@@ -1,6 +1,9 @@
 """Temporary server on your home network, for trying a real Pi before deploying:
 
-    python server/lan.py
+    python server/lan.py [--spotify-env path/to/.env]
+
+--spotify-env copies only the SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET lines
+from that file, for trying Spotify before deploying.
 
 A random key is created on first run and kept in sim/lan-key.txt. Traffic is
 plain HTTP, so only use this on a network you trust.
@@ -23,7 +26,17 @@ def lan_key(folder):
         return f.read().strip()
 
 
+def load_spotify_keys(path):
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            name, _, value = line.strip().partition("=")
+            if name in ("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET"):
+                os.environ.setdefault(name, value.strip().strip("\"'"))
+
+
 if __name__ == "__main__":
+    if "--spotify-env" in sys.argv:
+        load_spotify_keys(sys.argv[sys.argv.index("--spotify-env") + 1])
     sys.path.insert(0, ROOT)
     folder = os.path.join(ROOT, "sim")
     os.makedirs(folder, exist_ok=True)
