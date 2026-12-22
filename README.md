@@ -18,22 +18,11 @@ for the new panel from its admin page (`/admin.html` > Add a Pi).
 **1. Flash the card.** In Raspberry Pi Imager pick Raspberry Pi OS Lite
 (Bookworm, the version this was tested on) and set your Wi-Fi, a username and SSH.
 
-**2. Let the Pi read this private repo** (once per Pi). Paste on the Pi:
+**2. Install.** Paste on the Pi:
 
 ```bash
 sudo apt-get update && sudo apt-get install -y git
-[ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
-cat ~/.ssh/id_ed25519.pub
-```
-
-Copy the line it prints into
-<https://github.com/dodgeraj13/matrix-panel/settings/keys/new>. Leave "Allow
-write access" off.
-
-**3. Install.** Paste on the Pi, and answer yes if asked to trust github.com:
-
-```bash
-git clone git@github.com:dodgeraj13/matrix-panel.git ~/matrix-panel
+git clone https://github.com/dodgeraj13/matrix-panel.git ~/matrix-panel
 bash ~/matrix-panel/pi/install.sh
 sudo reboot
 ```
@@ -49,7 +38,7 @@ bash ~/matrix-panel/pi/update.sh
 ```
 
 **Without GitHub:** the server can hand out the code itself. Run
-`curl -fsSL http://<server>:8000/setup | bash` on the Pi instead of steps 2 and 3,
+`curl -fsSL http://<server>:8000/setup | bash` on the Pi instead of step 2,
 and again to update.
 
 ## Schedule, sleep and dimming
@@ -131,12 +120,11 @@ Tests: `python -m unittest discover -s tests`
 **On a Debian or Ubuntu VM** (1 core, 1 GB, 10 GB is plenty):
 
 ```bash
-git clone git@github.com:dodgeraj13/matrix-panel.git ~/matrix-panel
+git clone https://github.com/dodgeraj13/matrix-panel.git ~/matrix-panel
 sudo bash ~/matrix-panel/server/install.sh
 ```
 
-The VM needs access to the private repo too: add its key as in step 2 of
-[Set up a new Pi](#set-up-a-new-pi). The server starts at boot, and the script
+The server starts at boot, and the script
 prints where the admin page is and how to read the admin key. Data is one SQLite file, `/var/lib/matrix-panel/data.db`; back that up. To
 update: `git pull`, then run the script again. To reach it from outside your
 home, or to link Spotify from another device, put it behind a tunnel that gives
