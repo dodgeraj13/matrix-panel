@@ -44,12 +44,16 @@ def setup_script(server_url):
 # Installs or updates the panel software on a Raspberry Pi.
 set -euo pipefail
 SERVER=%s
-mkdir -p "$HOME/matrix-panel"
-tmp="$(mktemp)"
-curl -fsSL "$SERVER/setup/pi.tar.gz" -o "$tmp"
-sudo rm -rf "$HOME/matrix-panel/pi/panel"
-tar xzf "$tmp" -C "$HOME/matrix-panel"
-rm -f "$tmp"
+DEST="$HOME/matrix-panel"
+new="$(mktemp -d)"
+# Download and unpack completely before touching what's installed.
+curl -fsSL "$SERVER/setup/pi.tar.gz" -o "$new/pi.tar.gz"
+tar xzf "$new/pi.tar.gz" -C "$new"
+mkdir -p "$DEST/pi"
+sudo chown -R "$(id -un):" "$DEST"          # an earlier sudo may have taken it over
+sudo rm -rf "$DEST/pi/panel"
+cp -r "$new/pi/." "$DEST/pi/"
+rm -rf "$new"
 # Questions are read from the keyboard, since this script itself arrived on stdin.
 if (: </dev/tty) 2>/dev/null; then
     bash "$HOME/matrix-panel/pi/install.sh" "$SERVER" </dev/tty
