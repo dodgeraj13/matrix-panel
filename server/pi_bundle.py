@@ -45,15 +45,20 @@ def setup_script(server_url):
 set -euo pipefail
 SERVER=%s
 DEST="$HOME/matrix-panel"
-new="$(mktemp -d)"
-# Download and unpack completely before touching what's installed.
-curl -fsSL "$SERVER/setup/pi.tar.gz" -o "$new/pi.tar.gz"
-tar xzf "$new/pi.tar.gz" -C "$new"
-mkdir -p "$DEST/pi"
-sudo chown -R "$(id -un):" "$DEST"          # an earlier sudo may have taken it over
-sudo rm -rf "$DEST/pi/panel"
-cp -r "$new/pi/." "$DEST/pi/"
-rm -rf "$new"
+if [ -d "$DEST/.git" ]; then
+    # Don't write over a checkout, or the next "git pull" would refuse.
+    echo "This Pi takes its code from GitHub. Update with: bash ~/matrix-panel/pi/update.sh"
+else
+    new="$(mktemp -d)"
+    # Download and unpack completely before touching what's installed.
+    curl -fsSL "$SERVER/setup/pi.tar.gz" -o "$new/pi.tar.gz"
+    tar xzf "$new/pi.tar.gz" -C "$new"
+    mkdir -p "$DEST/pi"
+    sudo chown -R "$(id -un):" "$DEST"      # an earlier sudo may have taken it over
+    sudo rm -rf "$DEST/pi/panel"
+    cp -r "$new/pi/." "$DEST/pi/"
+    rm -rf "$new"
+fi
 # Questions are read from the keyboard, since this script itself arrived on stdin.
 if (: </dev/tty) 2>/dev/null; then
     bash "$HOME/matrix-panel/pi/install.sh" "$SERVER" </dev/tty

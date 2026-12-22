@@ -1,36 +1,23 @@
 #!/usr/bin/env bash
 # Install or update the panel software on a Raspberry Pi. Run as your normal user:
 #   bash pi/install.sh [server URL]
-# Skip the system settings (tune.sh):  NO_TUNE=1 bash pi/install.sh
-# Go back to the old system:           bash pi/rollback.sh
+# The first install also applies the system settings in tune.sh (skip them with
+# NO_TUNE=1). Updating never changes them.
 set -euo pipefail
 PI_DIR="$(cd "$(dirname "$0")" && pwd)"
 SERVER="${1:-}"
 
-# Reuse an interpreter that already has the LED library, so the Zero does not
-# have to spend ages compiling it again.
-find_python() {
-    for candidate in /usr/bin/python3 \
-        "$HOME/matrix-agent/matrix-agent/.venv/bin/python" \
-        "$HOME/rpi-spotify-matrix-display/.venv/bin/python"; do
-        if [ -x "$candidate" ] && sudo "$candidate" -c "import rgbmatrix, PIL" 2>/dev/null; then
-            echo "$candidate"
-            return
-        fi
-    done
-}
+has_library() { sudo /usr/bin/python3 -c "import rgbmatrix, PIL" 2>/dev/null; }
+PY=/usr/bin/python3
 
-PY="$(find_python)"
-if [ -z "$PY" ]; then
+if ! has_library; then
     echo "Building the LED library. On a Pi Zero this takes a long while."
     sudo apt-get update
     sudo apt-get install -y python3-dev python3-pip python3-pil cython3 git cmake
-    sudo /usr/bin/python3 -m pip install --break-system-packages \
+    sudo "$PY" -m pip install --break-system-packages \
         git+https://github.com/hzeller/rpi-rgb-led-matrix
-    PY="$(find_python)"
-    [ -n "$PY" ] || { echo "The LED library didn't install; see the messages above." >&2; exit 1; }
+    has_library || { echo "The LED library didn't install; see the messages above." >&2; exit 1; }
 fi
-echo "Using $PY"
 
 setting() {   # setting <name>: read one value from config.json
     "$PY" -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$PI_DIR/config.json" "$1"
@@ -53,7 +40,9 @@ PYTHON
     fi
 fi
 
+first_install=""
 if [ ! -f "$PI_DIR/config.json" ]; then
+    first_install=1
     url="$SERVER"
     [ -n "$url" ] || read -rp "Server URL: " url
     read -rsp "Panel key: " key
@@ -72,12 +61,6 @@ print(json.dumps({"server_url": e["URL"].rstrip("/"), "key": e["KEY"],
         > "$PI_DIR/config.json" )
 fi
 
-# Only one program may drive the panel.
-if systemctl list-unit-files matrix-agent.service >/dev/null 2>&1; then
-    sudo systemctl disable --now matrix-agent 2>/dev/null || true
-    sudo pkill -f 'controller_v3\.py|_display\.py|mlb-led-scoreboard/main\.py' || true
-fi
-
 # No waiting for the network: the panel shows what's happening while it connects.
 sudo tee /etc/systemd/system/matrix-panel.service >/dev/null <<UNIT
 [Unit]
@@ -94,9 +77,7 @@ WantedBy=multi-user.target
 UNIT
 
 # Wi-Fi setup hotspot (needs NetworkManager, the default on Raspberry Pi OS).
-# It replaces the old matrix-wifi-provision service.
 if command -v nmcli >/dev/null; then
-    sudo systemctl disable --now matrix-wifi-provision 2>/dev/null || true
     sudo tee /etc/systemd/system/matrix-wifi.service >/dev/null <<UNIT
 [Unit]
 Description=Matrix panel Wi-Fi setup
@@ -121,5 +102,7 @@ fi
 sudo systemctl daemon-reload
 sudo systemctl enable matrix-panel $WIFI
 sudo systemctl restart matrix-panel $WIFI
-[ -n "${NO_TUNE:-}" ] || bash "$PI_DIR/tune.sh"
+if [ -n "$first_install" ] && [ -z "${NO_TUNE:-}" ]; then
+    bash "$PI_DIR/tune.sh"
+fi
 echo "Installed. Logs: sudo journalctl -u matrix-panel -u matrix-wifi -f"

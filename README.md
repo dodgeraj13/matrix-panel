@@ -10,6 +10,48 @@ The server decides what is on screen, in this order: a finished timer, sleep, a
 message from another panel, your team's live game, the schedule, then whatever
 you picked. The Pi draws it, and only redraws when something changes.
 
+## Set up a new Pi
+
+You need the server running first ([Run the server](#run-the-server)), and a key
+for the new panel from its admin page (`/admin.html` > Add a Pi).
+
+**1. Flash the card.** In Raspberry Pi Imager pick Raspberry Pi OS Lite
+(Bookworm, the version this was tested on) and set your Wi-Fi, a username and SSH.
+
+**2. Let the Pi read this private repo** (once per Pi). Paste on the Pi:
+
+```bash
+sudo apt-get update && sudo apt-get install -y git
+[ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519
+cat ~/.ssh/id_ed25519.pub
+```
+
+Copy the line it prints into
+<https://github.com/dodgeraj13/matrix-panel/settings/keys/new>. Leave "Allow
+write access" off.
+
+**3. Install.** Paste on the Pi, and answer yes if asked to trust github.com:
+
+```bash
+git clone git@github.com:dodgeraj13/matrix-panel.git ~/matrix-panel
+bash ~/matrix-panel/pi/install.sh
+sudo reboot
+```
+
+It asks for the server address, the panel key, and whether the GPIO4-GPIO18
+jumper is soldered. If the LED library is missing it builds it, which is slow on
+a Zero.
+
+**Update a Pi** after pushing changes:
+
+```bash
+bash ~/matrix-panel/pi/update.sh
+```
+
+**Without GitHub:** the server can hand out the code itself. Run
+`curl -fsSL http://<server>:8000/setup | bash` on the Pi instead of steps 2 and 3,
+and again to update.
+
 ## Schedule, sleep and dimming
 
 * **Schedule off:** the panel shows what you picked.
@@ -89,12 +131,13 @@ Tests: `python -m unittest discover -s tests`
 **On a Debian or Ubuntu VM** (1 core, 1 GB, 10 GB is plenty):
 
 ```bash
-git clone <this repo> ~/matrix-panel
+git clone git@github.com:dodgeraj13/matrix-panel.git ~/matrix-panel
 sudo bash ~/matrix-panel/server/install.sh
 ```
 
-It starts at boot and prints where the admin page is and how to read the admin
-key. Data is one SQLite file, `/var/lib/matrix-panel/data.db`; back that up. To
+The VM needs access to the private repo too: add its key as in step 2 of
+[Set up a new Pi](#set-up-a-new-pi). The server starts at boot, and the script
+prints where the admin page is and how to read the admin key. Data is one SQLite file, `/var/lib/matrix-panel/data.db`; back that up. To
 update: `git pull`, then run the script again. To reach it from outside your
 home, or to link Spotify from another device, put it behind a tunnel that gives
 it an `https` address (Cloudflare Tunnel or Tailscale) and enter that address
@@ -117,33 +160,22 @@ In the Spotify developer dashboard, add the redirect address the admin page show
 Panel keys and service keys entered on the admin page are stored in the data
 file, so anyone who has that file or the admin key has all of them.
 
-## Add a Pi
+## About the Pi
 
-1. Start with Raspberry Pi OS Lite, on your Wi-Fi, with SSH on.
-2. On the admin page, add a panel and copy its key.
-3. On the Pi, run the command the admin page shows, and paste the key when asked:
+The first install applies `pi/tune.sh`: sound off, one core reserved for the
+LEDs, Wi-Fi power saving off, logs capped at 100 MB, and a reboot if the Pi ever
+freezes. Updates leave these alone; `bash ~/matrix-panel/pi/tune.sh` applies them
+again. The admin page shows which Pis are behind.
 
-```bash
-curl -fsSL http://<server>/setup | bash
-```
-
-4. `sudo reboot`.
-
-Running the same command again updates that Pi; the admin page shows which ones
-are behind. It installs the LED library if missing (slow on a Zero), and applies
-`pi/tune.sh`: sound off, one core reserved for the LEDs, Wi-Fi power saving off,
-logs capped at 100 MB, and a reboot if the Pi ever freezes. The command runs
-whatever the server sends, so only use it with your own server.
-
-Check how fast frames draw on a Pi:
+Check how fast frames draw:
 
 ```bash
 sudo systemctl stop matrix-panel && cd ~/matrix-panel/pi && sudo python3 -m panel --bench
 ```
 
 Then `sudo systemctl start matrix-panel`. If the picture flickers or ghosts, try
-`gpio_slowdown` 3 in `pi/config.json`. To go back to the old system:
-`bash ~/matrix-panel/pi/rollback.sh`.
+`gpio_slowdown` 3 in `pi/config.json`. Logs:
+`sudo journalctl -u matrix-panel -u matrix-wifi -f`.
 
 ## Not moved over
 
