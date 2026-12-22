@@ -379,9 +379,13 @@ def main():
         if args.demo:
             setup.open()
             print("[wifi] hotspot %s" % ("open" if setup.hotspot else "FAILED to open"), flush=True)
-            time.sleep(args.demo)
-            setup.close()
-            print("[wifi] rejoined: %s" % setup.try_saved(), flush=True)
+            end = time.monotonic() + args.demo
+            while setup.hotspot and time.monotonic() < end:
+                setup.tick()                     # so the setup page really works
+                time.sleep(1)
+            if setup.hotspot:
+                setup.close()
+            print("[wifi] back on Wi-Fi: %s" % setup.try_saved(), flush=True)
             return
         print("[wifi] watching", flush=True)
         while True:
