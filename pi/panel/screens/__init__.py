@@ -10,12 +10,13 @@ A screen has:
 To add one, write a file here and add it to SCREENS.
 """
 
-from . import (clock, gif, map, message, mlb, screensaver, spotify, status, still, stocks, text,
-               timing, weather)
+from . import (clock, gif, map, message, mlb, screensaver, setup, spotify, status, still, stocks,
+               text, timing, weather)
 
 SCREENS = {
     "connecting": status.Connecting(),
     "off": status.Off(),
+    "setup": setup.Setup(),
     "spotify": spotify.Spotify(),
     "custom": still.Still("custom", missing="ALBUM"),
     "draw": still.Still("draw", fade=False),

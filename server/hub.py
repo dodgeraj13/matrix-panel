@@ -5,6 +5,8 @@ import hashlib
 import json
 import time
 
+from . import when
+
 
 def _stable(value):
     """Drop `now_...` fields: they change constantly and the Pi works them out."""
@@ -28,13 +30,34 @@ class Hub:
         if feature.screen:
             self.screens[feature.screen] = feature
 
+    # ── the panel's own clock ──
+    def now(self):
+        return time.time()
+
+    def utc_offset(self, panel):
+        """Minutes from UTC where the panel is, as reported by the Pi."""
+        offset = panel.settings.get("utc_offset")
+        return time.localtime().tm_gmtoff // 60 if offset is None else offset
+
+    def week_minute(self, panel):
+        return when.local_week_minute(self.now(), self.utc_offset(panel))
+
+    # ── what is on screen ──
     def showing(self, panel):
-        """What the panel should be displaying right now."""
+        """What the panel should be displaying right now: anything urgent,
+        else the schedule, else the chosen mode."""
         for feature in self.takeovers:
             screen = feature.takes_over(panel)
             if screen:
                 return screen
-        return panel.settings["mode"]
+        return self.features["schedule"].current(panel)
+
+    def pick(self, panel, mode):
+        """A person chose this mode. Every route that changes mode uses this."""
+        panel.settings["mode"] = mode
+        panel.save("panel")
+        for feature in self.features.values():
+            feature.mode_picked(panel)
 
     def idle_screen(self, panel):
         show = self.features["spotify"].state(panel)["idle_show"]
@@ -59,17 +82,20 @@ class Hub:
     def document(self, panel):
         """Everything the Pi needs. `tag` changes only when the Pi must react."""
         screen = self.showing(panel)
+        dim = self.features["dim"]
         doc = {"screen": screen, "mode": panel.settings["mode"],
-               "brightness": panel.settings["brightness"], "rotation": panel.settings["rotation"],
+               "brightness": dim.limit(panel, panel.settings["brightness"]),
+               "rotation": panel.settings["rotation"],
                "data": self._data(screen, panel), "idle": None, "notice": None}
         if screen == "spotify":
             settings = self.features["spotify"].state(panel)
             idle = self.idle_screen(panel)
-            doc["idle"] = {"screen": idle, "brightness": settings["idle_brightness"],
+            doc["idle"] = {"screen": idle, "brightness": dim.limit(panel, settings["idle_brightness"]),
                            "delay": settings["idle_delay"],
                            "data": doc["data"] if idle == "spotify" else self._data(idle, panel)}
         note = panel.notice
-        if note and time.time() - note["at"] < note["seconds"]:
+        asleep = self.features["sleep"].asleep(panel)
+        if note and not asleep and time.time() - note["at"] < note["seconds"]:
             doc["notice"] = {k: note[k] for k in ("id", "title", "text", "seconds")}
         stable = json.dumps(_stable(doc), sort_keys=True)
         doc["tag"] = hashlib.sha1(stable.encode()).hexdigest()[:16]

@@ -100,10 +100,8 @@ class Gallery(Feature):
             picture = self.hub.features["picture"]
             picture.set(panel, self.find(panel, scope, number))
             panel.save(picture.name)
-            panel.settings["mode"] = "picture"
-            panel.save("panel")
-            for feature in self.hub.takeovers:
-                feature.mode_picked(panel)
+            self.hub.pick(panel, "picture")
+            await self.hub.refresh(panel)
             panel.wake()
             return {"ok": True}
 

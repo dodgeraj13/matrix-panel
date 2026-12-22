@@ -28,6 +28,24 @@
       </div>
     </header>
 
+    <section id="schedule-bar" class="card">
+      <div class="spread">
+        <h2>Schedule</h2>
+        <label class="switch"><b id="schedule-state">Off</b>
+          <input id="schedule-on" type="checkbox" role="switch" aria-label="Schedule on or off"></label>
+      </div>
+      <p id="schedule-line" class="muted"></p>
+      <p id="schedule-hint" class="muted small" hidden>Looking through the controls won't change the panel. Use “Show on the panel” to override.</p>
+      <div class="row">
+        <button type="button" id="schedule-resume" class="primary" hidden>Resume schedule now</button>
+        <button type="button" id="schedule-edit">Edit times</button>
+      </div>
+    </section>
+
+    <section id="sleep-bar" class="card" hidden>
+      <div class="spread"><p id="sleep-line"></p><button type="button" id="wake">Wake up</button></div>
+    </section>
+
     <nav id="groups"></nav>
     <nav id="tabs"></nav>
     <p id="error" class="error" role="alert"></p>
@@ -43,7 +61,26 @@
     <section class="card">
       <h2>Display</h2>
       <label>Brightness <input id="brightness" type="range" min="0" max="100"></label>
-      <button id="rotate">Rotate</button>
+      <p id="dim-note" class="muted small" hidden></p>
+      <button type="button" id="rotate">Rotate</button>
+
+      <div class="part">
+        <label class="spread">Dim at night <span class="switch"><input id="dim-on" type="checkbox" role="switch"></span></label>
+        <div class="row">From <input id="dim-start" type="time"> to <input id="dim-end" type="time">
+          at <input id="dim-level" type="number" min="0" max="100" inputmode="numeric" aria-label="Night brightness">%</div>
+      </div>
+
+      <div class="part">
+        <label class="spread">Sleep every night <span class="switch"><input id="sleep-on" type="checkbox" role="switch"></span></label>
+        <div class="row">From <input id="sleep-start" type="time"> to <input id="sleep-end" type="time"></div>
+        <div class="row">Turn off in
+          <button type="button" data-sleep-in="15">15 min</button>
+          <button type="button" data-sleep-in="30">30 min</button>
+          <button type="button" data-sleep-in="60">1 hour</button>
+          <button type="button" data-sleep-in="120">2 hours</button>
+        </div>
+      </div>
+      <p id="power-error" class="error" role="alert"></p>
     </section>
   </main>
   <script type="module" src="js/main.js"></script>

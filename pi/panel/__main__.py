@@ -16,6 +16,7 @@ DEFAULTS = {
     "gpio_slowdown": 2,                        # what a Zero 2 W needs
     "pwm_bits": 11,
     "limit_refresh_hz": 120,
+    "rotation": 90,          # used until the server says otherwise
 }
 
 CONFIG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config.json")
@@ -27,6 +28,24 @@ def load_config(path):
         with open(path) as f:
             config.update(json.load(f))
     return config
+
+
+def current_state(state, setup, rotation):
+    """What to draw: Wi-Fi setup if it's running, else the server's last word."""
+    if setup is not None:
+        return {"screen": "setup", "data": setup, "brightness": 50,
+                "rotation": (state or {}).get("rotation", rotation)}
+    if state is None:
+        return {"screen": "connecting", "brightness": 40, "rotation": rotation}
+    return state
+
+
+def read_setup(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
 
 
 def bench(panel):
@@ -75,7 +94,9 @@ def main():
 
     from .engine import Engine
     from .link import Link
+    from .wifi import STATUS_FILE
 
+    setup, checked = None, -1.0
     link = Link(config["server_url"], config["key"])
     engine = Engine()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
@@ -85,9 +106,12 @@ def main():
     while True:
         link.changed.clear()
         started = time.monotonic()
+        if started - checked >= 1:
+            setup, checked = read_setup(STATUS_FILE), started
         try:
             frame, brightness, delay = engine.step(
-                link.state, link.images, time.monotonic(), link.received_at)
+                current_state(link.state, setup, config["rotation"]), link.images,
+                time.monotonic(), link.received_at)
             if frame is not None:
                 panel.show(frame, brightness)
                 link.report(engine.upright.tobytes())

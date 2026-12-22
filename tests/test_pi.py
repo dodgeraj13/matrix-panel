@@ -28,6 +28,8 @@ WEATHER = {"temp": 104, "high": 108, "low": 77, "code": 0, "is_day": True, "humi
 # One or more examples of the data the server sends for each screen.
 SAMPLES = {
     "connecting": [{}], "off": [{}],
+    "setup": [{"ssid": "Matrix-Setup", "password": "48213907", "address": "10.42.0.1", "message": ""},
+              {"message": "CONNECTING"}],
     "spotify": [{"linked": False}, {"linked": True, "playing": True, "asset": "g",
                                     "now_progress_ms": 10, "duration_ms": 100}],
     "custom": [{"asset": "r"}, {"asset": None}],

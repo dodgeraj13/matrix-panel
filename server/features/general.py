@@ -69,8 +69,7 @@ class Timer(Feature):
 
         @router.post("/start")
         async def start(request: Start, panel: Panel = Depends(current_panel)):
-            panel.settings["mode"] = "timer"
-            panel.save("panel")
+            self.hub.pick(panel, "timer")
             return await self.apply(panel, {"end": time.time() + request.seconds,
                                             "duration": request.seconds, "seen": False})
 
@@ -100,8 +99,7 @@ class Stopwatch(Feature):
             state = self.state(panel)
             if action == "start":
                 values = {"started": state["started"] or time.time()}
-                panel.settings["mode"] = "stopwatch"
-                panel.save("panel")
+                self.hub.pick(panel, "stopwatch")
             elif action == "pause":
                 values = {"started": None, "banked": self.data(panel)["now_elapsed"]}
             else:

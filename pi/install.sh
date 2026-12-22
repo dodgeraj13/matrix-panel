@@ -52,7 +52,32 @@ RestartSec=3
 [Install]
 WantedBy=multi-user.target
 EOF
+# Wi-Fi setup hotspot (needs NetworkManager, the default on Raspberry Pi OS).
+# It replaces the old matrix-wifi-provision service.
+if command -v nmcli >/dev/null; then
+    sudo systemctl disable --now matrix-wifi-provision 2>/dev/null || true
+    sudo tee /etc/systemd/system/matrix-wifi.service >/dev/null <<EOF
+[Unit]
+Description=Matrix panel Wi-Fi setup
+Wants=NetworkManager.service
+After=NetworkManager.service
+
+[Service]
+WorkingDirectory=$PI_DIR
+ExecStart=$PY -m panel.wifi
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    WIFI=matrix-wifi
+else
+    echo "nmcli not found, skipping Wi-Fi setup."
+    WIFI=""
+fi
+
 sudo systemctl daemon-reload
-sudo systemctl enable matrix-panel
-sudo systemctl restart matrix-panel
-echo "Installed. Logs: sudo journalctl -u matrix-panel -f"
+sudo systemctl enable matrix-panel $WIFI
+sudo systemctl restart matrix-panel $WIFI
+echo "Installed. Logs: sudo journalctl -u matrix-panel -u matrix-wifi -f"

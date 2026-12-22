@@ -6,13 +6,10 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, Field
 
 from .auth import current_panel
+from .modes import MODE_NAMES, Mode
 from .panel import Panel
 
 router = APIRouter(prefix="/api")
-
-Mode = Literal["off", "spotify", "custom", "draw", "picture", "weather", "clock", "stocks", "mlb",
-               "map", "text", "gif", "timer", "stopwatch", "screensaver"]
-
 
 class Settings(BaseModel):
     mode: Optional[Mode] = None
@@ -30,18 +27,22 @@ class Notification(BaseModel):
 def status(request: Request, panel: Panel = Depends(current_panel)):
     hub = request.app.state.hub
     return {"name": panel.name, "online": panel.online, "settings": panel.settings,
-            "showing": hub.showing(panel),
+            "showing": hub.showing(panel), "modes": MODE_NAMES,
+            "schedule": hub.features["schedule"].summary(panel),
+            "sleep": hub.features["sleep"].summary(panel),
+            "dim": hub.features["dim"].summary(panel),
             "inbox": len(hub.features["messages"].state(panel)["inbox"])}
 
 
 @router.post("/settings")
 async def settings(change: Settings, request: Request, panel: Panel = Depends(current_panel)):
     hub = request.app.state.hub
-    panel.settings.update(change.model_dump(exclude_none=True))
+    panel.settings.update(change.model_dump(exclude_none=True, exclude={"mode"}))
     panel.save("panel")
+    if change.brightness is not None:
+        hub.features["dim"].brightness_picked(panel)
     if change.mode:
-        for feature in hub.takeovers:
-            feature.mode_picked(panel)
+        hub.pick(panel, change.mode)
     await hub.refresh(panel)
     panel.wake()
     return {"settings": panel.settings}

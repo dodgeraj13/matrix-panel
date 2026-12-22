@@ -5,3 +5,4 @@ __pycache__/
 pi/config.json
 server/data.json
 sim/
+pi/wifi-password

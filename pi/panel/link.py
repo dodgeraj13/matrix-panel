@@ -82,7 +82,9 @@ class Link:
         self._frame_ready.set()
 
     def poll_once(self):
-        doc = json.loads(self.poll_http.request("GET", "/api/device/poll?tag=" + quote(self._tag)))
+        offset = time.localtime().tm_gmtoff // 60       # follows daylight saving
+        doc = json.loads(self.poll_http.request(
+            "GET", "/api/device/poll?tag=%s&offset=%d" % (quote(self._tag), offset)))
         received = time.monotonic()
         # Download pictures before publishing the state that refers to them.
         wanted = wanted_assets(doc)

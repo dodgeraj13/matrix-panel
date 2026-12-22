@@ -18,6 +18,9 @@ import timer from "./features/timer.js";
 import stopwatch from "./features/stopwatch.js";
 import screensaver from "./features/screensaver.js";
 import messages from "./features/messages.js";
+import schedule from "./features/schedule.js";
+import { renderBars, setUpBars } from "./schedule-bar.js";
+import { renderDisplay, setUpDisplay } from "./display.js";
 
 const GROUPS = [
   ["Music", [spotify, custom]],
@@ -27,12 +30,14 @@ const GROUPS = [
   ["Messages", [messages]],
 ];
 const FEATURES = GROUPS.flatMap(([, items]) => items);
+const PAGES = [...FEATURES, schedule];       // the editor isn't in any group
 const $ = (id) => document.getElementById(id);
 
 let status = null;
 let open = null;            // the feature whose controls are on screen
 let timers = [];
 let tick = 0;
+let asked = 0, applied = 0;  // a slow, older status reply must not overwrite a newer one
 let offline = false;       // the refresh loop only clears errors it raised itself
 
 const sections = new Map(); // feature id -> {root, view}
@@ -50,10 +55,17 @@ export const app = {
   refresh: () => refresh(true),
   /** Open another feature's controls and hand it something. */
   open(id, payload) {
-    show(FEATURES.find((f) => f.id === id));
+    show(PAGES.find((f) => f.id === id));
     if (payload !== undefined) sections.get(id).view.receive(payload);
   },
+  /** Back to the controls for whatever is on the panel. */
+  close() { show(FEATURES.find((f) => f.screen === current()) || spotify); },
 };
+
+/** Is a schedule actually in charge? Then browsing mustn't change the panel. */
+const scheduled = () => !!status && status.schedule.enabled && !status.schedule.empty;
+/** The mode the controls should treat as "on the panel". */
+const current = () => status && (scheduled() ? status.showing : status.settings.mode);
 
 function groupOf(feature) {
   return GROUPS.find(([, items]) => items.includes(feature));
@@ -77,10 +89,11 @@ function show(feature) {
   open = feature;
   build(feature);
   for (const [id, s] of sections) s.root.hidden = id !== feature.id;
-  const [, items] = groupOf(feature);
+  const [group, items] = groupOf(feature) || [null, []];
   $("tabs").replaceChildren(...(items.length > 1 ? items.map((f) =>
-    button(f.label, () => { show(f); if (f.screen) switchTo(f); }, { class: f === feature ? "on" : "" })) : []));
-  for (const b of $("groups").children) b.classList.toggle("on", b.dataset.group === groupOf(feature)[0]);
+    button(f.label, () => { show(f); if (f.screen && !scheduled()) switchTo(f); },
+           { class: f === feature ? "on" : "" })) : []));
+  for (const b of $("groups").children) b.classList.toggle("on", !!group && b.dataset.group === group);
   render();
   attempt(load);
 }
@@ -102,19 +115,21 @@ function render() {
   $("online").textContent = status.online ? "Panel online" : "Panel offline";
   const now = FEATURES.find((f) => f.screen === status.showing);
   $("showing").textContent = status.showing === "message" ? "Showing a message"
-    : "Showing " + (now ? now.label : "nothing");
-  if (document.activeElement !== $("brightness")) $("brightness").value = s.brightness;
-  $("rotate").textContent = "Rotate (now " + s.rotation + "°)";
-  if (open) sections.get(open.id).bar.hidden = !open.screen || s.mode === open.screen;
+    : now ? "Showing " + now.label : "Screen off";
+  renderBars(status);
+  renderDisplay(status);
+  if (open) sections.get(open.id).bar.hidden = !open.screen || current() === open.screen;
   const badge = $("groups").querySelector("[data-group=Messages] .badge");
   badge.hidden = !status.inbox;
   badge.textContent = status.inbox;
-  $("off").classList.toggle("on", s.mode === "off");
+  $("off").classList.toggle("on", current() === "off");
 }
 
 async function refresh(withFeature) {
-  status = await api("/status");
-  if (!open) show(FEATURES.find((f) => f.screen === status.settings.mode) || spotify);
+  const number = ++asked;
+  const reply = await api("/status");
+  if (number > applied) { applied = number; status = reply; }
+  if (!open) show(FEATURES.find((f) => f.screen === current()) || spotify);
   render();
   const frame = await api("/frame");
   paint($("preview"), frame || new Uint8Array(64 * 64 * 3));
@@ -153,10 +168,7 @@ function start() {
 }
 
 for (const [name, items] of GROUPS) {
-  const b = button(name, () => {
-    const current = status && items.find((f) => f.screen === status.settings.mode);
-    show(current || items[0]);
-  });
+  const b = button(name, () => show(items.find((f) => f.screen === current()) || items[0]));
   b.dataset.group = name;
   if (name === "Messages") b.append(el("span", { class: "badge", hidden: true }));
   $("groups").append(b);
@@ -170,8 +182,8 @@ $("login").addEventListener("submit", (event) => {
   start();
 });
 $("sign-out").addEventListener("click", () => signOut());
-$("brightness").addEventListener("change", (e) => app.send("/settings", { brightness: Number(e.target.value) }));
-$("rotate").addEventListener("click", () => app.send("/settings", { rotation: (status.settings.rotation + 90) % 360 }));
+setUpBars(app);
+setUpDisplay(app);
 $("notify").addEventListener("submit", (event) => {
   event.preventDefault();
   attempt(async () => {
