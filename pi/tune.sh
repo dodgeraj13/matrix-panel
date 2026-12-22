@@ -18,9 +18,11 @@ fi
 echo 'blacklist snd_bcm2835' | sudo tee /etc/modprobe.d/blacklist-rgb-matrix.conf >/dev/null
 
 # Keep one processor core free for driving the LEDs (steadier picture).
-if [ "$(nproc)" -ge 4 ] && ! grep -q isolcpus "$BOOT/cmdline.txt"; then
+# Only the first line of cmdline.txt counts; some guides leave it on a second one.
+if [ "$(nproc)" -ge 4 ] && ! head -n 1 "$BOOT/cmdline.txt" | grep -q isolcpus; then
     sudo cp "$BOOT/cmdline.txt" "$BOOT/cmdline.txt.before-matrix"
-    sudo sed -i '1 s/[[:space:]]*$/ isolcpus=3/' "$BOOT/cmdline.txt"
+    sudo sed -i -e '1 s/[[:space:]]*$/ isolcpus=3/' \
+        -e '2,$ { /^[[:space:]]*isolcpus=[0-9,-]*[[:space:]]*$/d }' "$BOOT/cmdline.txt"
     reboot_needed=1
 fi
 
