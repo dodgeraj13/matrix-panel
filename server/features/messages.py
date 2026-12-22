@@ -49,6 +49,16 @@ class Messages(Feature):
     def takes_over(self, panel):
         return "message" if self.state(panel)["inbox"] else None
 
+    def forget(self, gone):
+        self.codes = {c: v for c, v in self.codes.items() if v[0] != gone.name}
+        for other in self.hub.panels.values():
+            state = self.state(other)
+            contacts = [c for c in state["contacts"] if c["panel"] != gone.name]
+            inbox = [m for m in state["inbox"] if m["from_panel"] != gone.name]
+            if (len(contacts), len(inbox)) != (len(state["contacts"]), len(state["inbox"])):
+                state["contacts"], state["inbox"] = contacts, inbox
+                self.changed(other)
+
     def data(self, panel):
         inbox = self.state(panel)["inbox"]
         if not inbox:

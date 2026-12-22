@@ -56,6 +56,9 @@ class Feature:
     def mode_picked(self, panel):
         """The user chose a mode by hand."""
 
+    def forget(self, panel):
+        """A panel is being removed: drop anything others hold about it."""
+
 
 async def read_pixels(request: Request):
     body = await request.body()

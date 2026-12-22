@@ -98,6 +98,7 @@ class Base(unittest.TestCase):
         self.web = TestClient(self.app)
 
     def tearDown(self):
+        self.hub.store.close()               # Windows can't delete an open database
         self.folder.cleanup()
 
     def get(self, path, headers=A, status=200):
@@ -174,6 +175,7 @@ class CoreTests(Base):
         self.put("/api/draw/image", b"x", status=400)
         again = TestClient(create_app(Config(self.env)))
         self.assertEqual(again.get("/api/draw/image", headers=A).content, bytes(12288))
+        again.app.state.hub.store.close()
 
     def test_notification_and_frame_preview(self):
         tag = self.poll()["tag"]

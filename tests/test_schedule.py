@@ -124,6 +124,7 @@ class ScheduleTests(Clocked):
         self.assertEqual(again.showing(panel), "stocks")
         self.at(0, 10, 30)
         self.assertEqual(again.showing(panel), "off")
+        again.store.close()
 
     def test_overnight_and_end_of_week(self):
         self.save(("clock", [6], "23:00", "01:00"))

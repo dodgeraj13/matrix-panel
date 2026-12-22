@@ -85,3 +85,13 @@ a { color: var(--accent); }
 .days button { flex: 1; padding: 8px 0; font-size: 13px; }
 .card-body { display: flex; flex-direction: column; gap: 10px; }
 input[type="time"] { padding: 8px 4px; }
+body.admin main { max-width: 640px; }
+.admin h1 { margin-bottom: 10px; }
+.panels { display: flex; flex-direction: column; gap: 10px; }
+.panel { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.panel[data-online="true"] { border-color: #3ddc84; }
+.panel > canvas { width: 96px; height: 96px; flex: none; }
+.panel .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.panel small { color: var(--muted); }
+.copy { display: flex; gap: 6px; }
+.copy input { flex: 1; font: 13px ui-monospace, monospace; }

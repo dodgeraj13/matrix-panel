@@ -5,7 +5,8 @@
 --spotify-env copies only the SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET lines
 from that file, for trying Spotify before deploying.
 
-A random key is created on first run and kept in sim/lan-key.txt. Traffic is
+A panel key and an admin key (for /admin.html) are created on first run and kept
+in sim/lan-key.txt and sim/admin-key.txt. Traffic is
 plain HTTP, so only use this on a network you trust.
 """
 
@@ -17,8 +18,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8766
 
 
-def lan_key(folder):
-    path = os.path.join(folder, "lan-key.txt")
+def lan_key(folder, name="lan-key.txt"):
+    path = os.path.join(folder, name)
     if not os.path.exists(path):
         with open(path, "w") as f:
             f.write(secrets.token_urlsafe(24))
@@ -41,6 +42,7 @@ if __name__ == "__main__":
     folder = os.path.join(ROOT, "sim")
     os.makedirs(folder, exist_ok=True)
     os.environ.setdefault("PANEL_KEYS", "main:" + lan_key(folder))
+    os.environ.setdefault("ADMIN_KEY", lan_key(folder, "admin-key.txt"))
     os.environ.setdefault("DATA_FILE", os.path.join(folder, "lan-data.json"))
     os.environ.setdefault("PUBLIC_URL", "http://127.0.0.1:%d" % PORT)
 

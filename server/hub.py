@@ -86,6 +86,7 @@ class Hub:
         doc = {"screen": screen, "mode": panel.settings["mode"],
                "brightness": dim.limit(panel, panel.settings["brightness"]),
                "rotation": panel.settings["rotation"],
+               "transition": panel.settings.get("transition", "fade"),
                "data": self._data(screen, panel), "idle": None, "notice": None}
         if screen == "spotify":
             settings = self.features["spotify"].state(panel)

@@ -15,6 +15,7 @@
     <button class="primary">Open</button>
     <p id="login-error" class="error"></p>
     <a class="muted" href="guest.html">No key? Draw something for the public gallery</a>
+    <a class="muted" href="admin.html">Admin</a>
   </form>
 
   <main id="app" hidden>
@@ -63,6 +64,14 @@
       <label>Brightness <input id="brightness" type="range" min="0" max="100"></label>
       <p id="dim-note" class="muted small" hidden></p>
       <button type="button" id="rotate">Rotate</button>
+      <label class="spread">Transition
+        <select id="transition">
+          <option value="fade">Fade</option>
+          <option value="slide">Slide sideways</option>
+          <option value="up">Slide up</option>
+          <option value="none">None</option>
+        </select>
+      </label>
 
       <div class="part">
         <label class="spread">Dim at night <span class="switch"><input id="dim-on" type="checkbox" role="switch"></span></label>

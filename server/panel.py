@@ -8,7 +8,7 @@ import time
 
 FRAME_BYTES = 64 * 64 * 3
 ONLINE_S = 40
-DEFAULT_SETTINGS = {"mode": "off", "brightness": 60, "rotation": 90}
+DEFAULT_SETTINGS = {"mode": "off", "brightness": 60, "rotation": 90, "transition": "fade"}
 KEEP_ASSETS = 16
 
 
@@ -24,6 +24,8 @@ class Panel:
         self.assets = {}             # id -> bytes the Pi may ask for, newest last
         self.notice = None
         self.frame = None
+        self.info = {}               # what the Pi says about itself
+        self.removed = False
         self.last_seen = 0.0
         self.changed = asyncio.Event()
 
@@ -36,6 +38,8 @@ class Panel:
         return self._states[feature]
 
     def save(self, feature):
+        if self.removed:
+            return                   # a request still in flight mustn't bring it back
         self.store.save("%s:%s" % (self.name, feature), self._states[feature])
 
     def asset(self, raw):

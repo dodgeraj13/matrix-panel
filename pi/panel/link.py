@@ -4,13 +4,14 @@ Long-polling over plain HTTPS: the server holds each request until something
 changes. Standard library only.
 """
 
+import gzip
 import json
 import threading
 import time
 from http.client import HTTPConnection, HTTPSConnection
 from urllib.parse import quote, urlsplit
 
-from . import FRAME_BYTES
+from . import FRAME_BYTES, health
 
 MAX_BACKOFF = 30
 KEEP_IMAGES = 6
@@ -37,16 +38,18 @@ class Http:
         self.host, self.prefix = url.netloc, url.path.rstrip("/")
         self.key, self.timeout, self.conn = key, timeout, None
 
-    def request(self, method, path, body=None):
+    def request(self, method, path, body=None, extra=None):
         if self.conn is None:
             self.conn = self.cls(self.host, timeout=self.timeout)
-        headers = {"Authorization": "Bearer " + self.key}
+        headers = {"Authorization": "Bearer " + self.key, "Accept-Encoding": "gzip", **(extra or {})}
         if body is not None:
             headers["Content-Type"] = "application/octet-stream"
         try:
             self.conn.request(method, self.prefix + path, body=body, headers=headers)
             response = self.conn.getresponse()
             data = response.read()
+            if response.getheader("Content-Encoding") == "gzip":
+                data = gzip.decompress(data)
         except Exception:
             self.close()
             raise
@@ -62,6 +65,7 @@ class Http:
 
 class Link:
     def __init__(self, server_url, key):
+        self.server = urlsplit(server_url).netloc
         self.poll_http = Http(server_url, key, timeout=40)
         self.send_http = Http(server_url, key, timeout=15)
         self.state = None
@@ -84,7 +88,8 @@ class Link:
     def poll_once(self):
         offset = time.localtime().tm_gmtoff // 60       # follows daylight saving
         doc = json.loads(self.poll_http.request(
-            "GET", "/api/device/poll?tag=%s&offset=%d" % (quote(self._tag), offset)))
+            "GET", "/api/device/poll?tag=%s&offset=%d" % (quote(self._tag), offset),
+            extra={"X-Panel-Info": json.dumps(health.snapshot(self.server), separators=(",", ":"))}))
         received = time.monotonic()
         # Download pictures before publishing the state that refers to them.
         wanted = wanted_assets(doc)

@@ -15,6 +15,7 @@ class Settings(BaseModel):
     mode: Optional[Mode] = None
     brightness: Optional[int] = Field(None, ge=0, le=100)
     rotation: Optional[Literal[0, 90, 180, 270]] = None
+    transition: Optional[Literal["fade", "slide", "up", "none"]] = None
 
 
 class Notification(BaseModel):

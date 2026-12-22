@@ -18,11 +18,15 @@ class Config:
             if not name or len(key) < MIN_KEY_LENGTH:
                 raise RuntimeError("PANEL_KEYS entries look like name:key, key of %d+ characters"
                                    % MIN_KEY_LENGTH)
-            if name == "public":
-                raise RuntimeError("A panel can't be called 'public'")
+            if name in ("public", "server"):
+                raise RuntimeError("A panel can't be called '%s'" % name)
             self.keys[key] = name
-        if not self.keys:
-            raise RuntimeError("Set PANEL_KEYS, for example main:<random secret>")
+        # The admin page adds panels and shows their keys. Off without this.
+        self.admin_key = env.get("ADMIN_KEY", "")
+        if self.admin_key and len(self.admin_key) < MIN_KEY_LENGTH:
+            raise RuntimeError("ADMIN_KEY needs %d+ characters" % MIN_KEY_LENGTH)
+        if not self.keys and not self.admin_key:
+            raise RuntimeError("Set ADMIN_KEY (then add panels on /admin.html) or PANEL_KEYS")
         self.public_url = (env.get("PUBLIC_URL") or env.get("RENDER_EXTERNAL_URL")
                            or "http://127.0.0.1:8000").rstrip("/")
         self.spotify_id = env.get("SPOTIFY_CLIENT_ID", "")

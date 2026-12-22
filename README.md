@@ -3,7 +3,7 @@
 A 64x64 Adafruit LED panel on a Raspberry Pi Zero 2 W with the RGB Matrix Bonnet.
 
 ```
-web/  (your phone)  ->  server/  (Render)  <-  pi/  (the panel)
+web/  (your phone)  ->  server/  (a VM or Render)  <-  pi/  (any number of panels)
 ```
 
 The server decides what is on screen, in this order: a finished timer, sleep, a
@@ -42,7 +42,8 @@ them. An internet outage with the router still up does nothing.
 | Info | Weather, clock, stocks, MLB, commute map |
 | General | Text, GIF, timer, stopwatch, screensaver |
 | Messages | Pair two panels, send text or pictures, see whether it was dismissed, unsend |
-| Always there | Weekly schedule, sleep, night dimming, Wi-Fi setup |
+| Always there | Weekly schedule, sleep, night dimming, Wi-Fi setup, fade or slide transitions |
+| Admin (`/admin.html`) | Every panel and its status, adding Pis, keys, the public gallery |
 
 ## Where things live
 
@@ -58,6 +59,8 @@ them. An internet outage with the router still up does nothing.
 | Schedule rules / sleep and dimming | `server/features/schedule.py` / `power.py` |
 | Wi-Fi setup | `pi/panel/wifi.py` |
 | A feature's controls on the web page | `web/js/features/` |
+| The admin page | `web/js/admin.js`, `server/api_admin.py` |
+| Panels and their keys | `server/registry.py` |
 
 **Adding a feature:** a `Feature` in `server/features/` (list it in `__init__.py`
 and add its mode to `server/modes.py`), a screen in
@@ -70,50 +73,77 @@ pip install -r server/requirements.txt
 python server/dev.py
 ```
 
-Open http://127.0.0.1:8765; the throwaway key is in `server/dev.py`. To run a
+Open http://127.0.0.1:8765; the throwaway keys are in `server/dev.py`. To run a
 pretend Pi, put `{"server_url": "http://127.0.0.1:8765", "key": "<that key>"}` in
 `pi/config.json`, then from `pi/` run `python -m panel --sim ../sim` and look at
 `sim/panel.png`.
 
 To try a real Pi before deploying, run `python server/lan.py` and use
-`http://<this computer's address>:8766` as the server URL. The key it creates is
-in `sim/lan-key.txt`. Plain HTTP, so home network only.
+`http://<this computer's address>:8766` as the server URL. The keys it creates
+are in `sim/lan-key.txt` and `sim/admin-key.txt`. Plain HTTP, so home network only.
 
 Tests: `python -m unittest discover -s tests`
 
-## Deploy the server (Render)
+## Run the server
 
-Create a web service from this repo (`render.yaml` describes it) and set:
-
-| Variable | Value |
-|---|---|
-| `PANEL_KEYS` | `main:` plus a new random secret (`python -c "import secrets; print(secrets.token_urlsafe(24))"`). Add `,name:secret` for another panel |
-| `REDIS_URL` | Your existing Redis. Without it everything is lost on each restart |
-| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | From your Spotify app |
-| `MAPBOX_TOKEN` | Optional: live traffic and your map style. Without it the route is drawn on black |
-
-In the Spotify developer dashboard add the redirect URI
-`https://<your-service>.onrender.com/api/spotify/callback`.
-
-## Set up the Pi
+**On a Debian or Ubuntu VM** (1 core, 1 GB, 10 GB is plenty):
 
 ```bash
 git clone <this repo> ~/matrix-panel
-bash ~/matrix-panel/pi/install.sh
+sudo bash ~/matrix-panel/server/install.sh
 ```
 
-It asks for the server URL and key, stops the old `matrix-agent` and starts
-`matrix-panel` and `matrix-wifi`. To go back: `bash ~/matrix-panel/pi/rollback.sh`.
+It starts at boot and prints where the admin page is and how to read the admin
+key. Data is one SQLite file, `/var/lib/matrix-panel/data.db`; back that up. To
+update: `git pull`, then run the script again. To reach it from outside your
+home, or to link Spotify from another device, put it behind a tunnel that gives
+it an `https` address (Cloudflare Tunnel or Tailscale) and enter that address
+under Service keys on the admin page.
 
-Check how fast frames draw on the Pi:
+**Or on Render** (`render.yaml` describes it): set `ADMIN_KEY` to a new random
+secret and `REDIS_URL` to your Redis (without it everything is lost on restart).
+
+Settings, all optional apart from one of the first two:
+
+| Variable | Value |
+|---|---|
+| `ADMIN_KEY` | Turns on the admin page. 16+ random characters |
+| `PANEL_KEYS` | `name:key,name:key`, for panels fixed in settings instead of added on the admin page |
+| `PUBLIC_URL` | The address people use, for Spotify sign-in |
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `MAPBOX_TOKEN` | Can be entered on the admin page instead |
+
+In the Spotify developer dashboard, add the redirect address the admin page shows.
+
+Panel keys and service keys entered on the admin page are stored in the data
+file, so anyone who has that file or the admin key has all of them.
+
+## Add a Pi
+
+1. Start with Raspberry Pi OS Lite, on your Wi-Fi, with SSH on.
+2. On the admin page, add a panel and copy its key.
+3. On the Pi, run the command the admin page shows, and paste the key when asked:
+
+```bash
+curl -fsSL http://<server>/setup | bash
+```
+
+4. `sudo reboot`.
+
+Running the same command again updates that Pi; the admin page shows which ones
+are behind. It installs the LED library if missing (slow on a Zero), and applies
+`pi/tune.sh`: sound off, one core reserved for the LEDs, Wi-Fi power saving off,
+logs capped at 100 MB, and a reboot if the Pi ever freezes. The command runs
+whatever the server sends, so only use it with your own server.
+
+Check how fast frames draw on a Pi:
 
 ```bash
 sudo systemctl stop matrix-panel && cd ~/matrix-panel/pi && sudo python3 -m panel --bench
 ```
 
 Then `sudo systemctl start matrix-panel`. If the picture flickers or ghosts, try
-`gpio_slowdown` 3 in `pi/config.json`. `hardware_mapping` is `adafruit-hat-pwm`
-(needs the GPIO4-GPIO18 solder bridge, which your old setup used).
+`gpio_slowdown` 3 in `pi/config.json`. To go back to the old system:
+`bash ~/matrix-panel/pi/rollback.sh`.
 
 ## Not moved over
 

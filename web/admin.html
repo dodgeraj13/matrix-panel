@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Matrix Panel Admin</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body class="admin">
+  <form id="login" class="card" hidden>
+    <h1>Matrix Panel Admin</h1>
+    <label for="key">Admin key</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <button class="primary">Open</button>
+    <p id="login-error" class="error"></p>
+    <a class="muted" href="./">Back to the panel controls</a>
+  </form>
+
+  <main id="app" hidden>
+    <div class="spread">
+      <h1>Matrix Panel Admin</h1>
+      <button type="button" id="sign-out" class="link">Sign out</button>
+    </div>
+    <p id="error" class="error" role="alert"></p>
+
+    <section class="card">
+      <h2>Panels</h2>
+      <div id="panels" class="panels"></div>
+    </section>
+
+    <section class="card">
+      <h2>Add a Pi</h2>
+      <form id="add" class="row">
+        <input id="add-name" maxlength="20" placeholder="name, e.g. bedroom" autocapitalize="none" required>
+        <input id="add-key" maxlength="100" placeholder="existing key (optional)" autocapitalize="none">
+        <button class="primary">Add</button>
+      </form>
+      <p class="muted small">Or update a Pi you already have: run the same command on it again.</p>
+      <div id="instructions" class="part" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>Service keys</h2>
+      <form id="keys" class="card-body"></form>
+      <p class="muted small">Spotify redirect address to add in its developer dashboard:</p>
+      <input id="redirect" readonly>
+    </section>
+
+    <section class="card">
+      <h2>Public gallery <span id="gallery-count" class="muted"></span></h2>
+      <div id="gallery" class="gallery"></div>
+    </section>
+  </main>
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

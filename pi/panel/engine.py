@@ -10,11 +10,24 @@ from .screens import SCREENS
 from .screens.base import Context, blank
 
 FADE_S = 0.35
-ANIM_DELAY = 1 / 25     # only while something is moving
+SLIDE_S = 0.45
+ANIM_DELAY = 1 / 50     # during transitions and pop-ups
 IDLE_DELAY = 0.5        # otherwise: wake twice a second (or on new state)
 
 # Same direction as the old driver's "Rotate:N" option (clockwise).
 ROTATIONS = {90: Image.ROTATE_270, 180: Image.ROTATE_180, 270: Image.ROTATE_90}
+
+
+def transition(old, new, style, p):
+    """The picture part way (0 to 1) from `old` to `new`."""
+    if style not in ("slide", "up"):
+        return Image.blend(old, new, p)
+    step = int(round(64 * p * p * (3 - 2 * p)))          # ease in and out
+    out = Image.new("RGB", old.size)
+    dx, dy = (step, 0) if style == "slide" else (0, step)
+    out.paste(old, (-dx, -dy))
+    out.paste(new, (64 - dx, 0) if style == "slide" else (0, 64 - dy))
+    return out
 
 
 class Engine:
@@ -62,9 +75,10 @@ class Engine:
         screen = SCREENS[name]
         ctx = Context(data, images, now, received_at)
         scene, key = screen.view(ctx)
+        style = (state or {}).get("transition", "fade")
 
         if scene != self.scene:
-            self.fade_from = self.base if self.scene is not None else None
+            self.fade_from = self.base if self.scene is not None and style != "none" else None
             self.fade_start = now
         if (scene, key) != (self.scene, self.key):
             self.base = screen.render(ctx)
@@ -72,11 +86,11 @@ class Engine:
 
         frame, fade = self.base, 1.0
         if self.fade_from is not None:
-            fade = (now - self.fade_start) / FADE_S
+            fade = (now - self.fade_start) / (SLIDE_S if style in ("slide", "up") else FADE_S)
             if fade >= 1:
                 self.fade_from, fade = None, 1.0
             else:
-                frame = Image.blend(self.fade_from, self.base, max(0.0, fade))
+                frame = transition(self.fade_from, self.base, style, max(0.0, fade))
 
         self.notice.offer((state or {}).get("notice"), now)
         rows = self.notice.rows(now)

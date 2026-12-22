@@ -10,6 +10,7 @@ export function renderDisplay(status) {
   const s = status.settings, { dim, sleep } = status;
   set($("brightness"), s.brightness);
   $("rotate").textContent = "Rotate (now " + s.rotation + "°)";
+  set($("transition"), s.transition || "fade");
   $("dim-note").hidden = !dim.active;
   if (dim.active) {
     $("dim-note").textContent = `Night dimming: showing at ${Math.min(s.brightness, dim.brightness)}% ` +
@@ -36,6 +37,7 @@ export function setUpDisplay(app) {
   $("brightness").addEventListener("change", (e) => app.send("/settings", { brightness: Number(e.target.value) }));
   $("rotate").addEventListener("click", () =>
     app.send("/settings", { rotation: (app.status.settings.rotation + 90) % 360 }));
+  $("transition").addEventListener("change", (e) => app.send("/settings", { transition: e.target.value }));
   for (const group of ["dim", "sleep"]) {
     $(group + "-on").addEventListener("change", (e) => save("/" + group, { enabled: e.target.checked }));
     for (const edge of ["start", "end"]) {

@@ -6,3 +6,6 @@ pi/config.json
 server/data.json
 sim/
 pi/wifi-password
+*.db
+*.db-wal
+*.db-shm

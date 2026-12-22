@@ -10,8 +10,8 @@ export class ApiError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
-export async function api(path, { method = "GET", json, bytes } = {}) {
-  const headers = { Authorization: "Bearer " + key.get() };
+export async function api(path, { method = "GET", json, bytes, auth } = {}) {
+  const headers = { Authorization: "Bearer " + (auth ?? key.get()) };
   let body;
   if (json !== undefined) { headers["Content-Type"] = "application/json"; body = JSON.stringify(json); }
   if (bytes !== undefined) { headers["Content-Type"] = "application/octet-stream"; body = bytes; }

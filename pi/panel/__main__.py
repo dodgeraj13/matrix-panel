@@ -52,7 +52,7 @@ def bench(panel):
     """Time the work behind one animation frame, on the real hardware."""
     from PIL import Image
 
-    from .engine import Engine
+    from .engine import Engine, transition
 
     images = {"a": os.urandom(FRAME_BYTES)}
     music = {"linked": True, "playing": True, "asset": "a", "now_progress_ms": 1, "duration_ms": 9}
@@ -70,11 +70,12 @@ def bench(panel):
             spent.append((time.perf_counter() - start) * 1000)
         print("%-8s full redraw: %.1f ms average" % (name, sum(spent) / len(spent)))
     a, b = Image.new("RGB", (64, 64)), Image.frombytes("RGB", (64, 64), images["a"])
-    start = time.perf_counter()
-    for i in range(30):
-        panel.show(Image.blend(a, b, i / 30), 60)
-    print("crossfade frame:      %.1f ms average" % ((time.perf_counter() - start) * 1000 / 30))
-    print("A frame budget of 40 ms gives 25 fps.")
+    for style in ("fade", "slide"):
+        start = time.perf_counter()
+        for i in range(30):
+            panel.show(transition(a, b, style, i / 30), 60)
+        print("%-5s transition frame: %.1f ms average" % (style, (time.perf_counter() - start) * 1000 / 30))
+    print("Transitions run at 50 fps, which is 20 ms a frame.")
 
 
 def main():

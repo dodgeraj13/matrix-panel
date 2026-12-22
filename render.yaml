@@ -6,6 +6,8 @@ services:
     buildCommand: pip install -r server/requirements.txt
     startCommand: uvicorn server.main:create_app --factory --host 0.0.0.0 --port $PORT
     envVars:
+      - key: ADMIN_KEY
+        sync: false
       - key: PANEL_KEYS
         sync: false
       - key: REDIS_URL
