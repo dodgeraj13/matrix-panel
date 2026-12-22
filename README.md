@@ -35,6 +35,10 @@ pretend Pi, put `{"server_url": "http://127.0.0.1:8765", "key": "<that key>"}` i
 `pi/config.json`, then from `pi/` run `python -m panel --sim ../sim` and look at
 `sim/panel.png`.
 
+To try a real Pi before deploying, run `python server/lan.py` and use
+`http://<this computer's address>:8766` as the server URL. The key it creates is
+in `sim/lan-key.txt`. Plain HTTP, so home network only.
+
 Tests: `python -m unittest discover -s tests`
 
 ## Deploy the server (Render)
