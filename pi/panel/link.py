@@ -13,7 +13,19 @@ from urllib.parse import quote, urlsplit
 from . import FRAME_BYTES
 
 MAX_BACKOFF = 30
-KEEP_IMAGES = 8
+KEEP_IMAGES = 6
+MAX_FRAMES = 100          # the longest GIF the server sends
+
+
+def wanted_assets(value, found=None):
+    """Every "asset" id mentioned anywhere in the server's document."""
+    found = [] if found is None else found
+    if isinstance(value, dict):
+        if value.get("asset"):
+            found.append(value["asset"])
+        for item in value.values():
+            wanted_assets(item, found)
+    return found
 
 
 class Http:
@@ -73,12 +85,12 @@ class Link:
         doc = json.loads(self.poll_http.request("GET", "/api/device/poll?tag=" + quote(self._tag)))
         received = time.monotonic()
         # Download pictures before publishing the state that refers to them.
-        wanted = [i for i in (doc.get("drawing"), (doc.get("music") or {}).get("art")) if i]
+        wanted = wanted_assets(doc)
         images = dict(self.images)
         for image_id in wanted:
             if image_id not in images:
                 data = self.poll_http.request("GET", "/api/device/image/" + image_id)
-                if len(data) == FRAME_BYTES:
+                if data and len(data) % FRAME_BYTES == 0 and len(data) <= MAX_FRAMES * FRAME_BYTES:
                     images[image_id] = data
         for old in [i for i in images if i not in wanted][:-KEEP_IMAGES or None]:
             del images[old]

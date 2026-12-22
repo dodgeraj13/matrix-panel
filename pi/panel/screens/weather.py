@@ -3,7 +3,7 @@ import time
 from PIL import ImageDraw
 
 from .. import font
-from .base import blank
+from .base import Screen, blank, clock_text
 
 
 def kind(code):
@@ -68,20 +68,15 @@ def icon(d, x, y, what, is_day):
             d.line((x + 1, y + py, x + 12, y + py), fill=(110, 120, 130))
 
 
-def clock_text():
-    t = time.localtime()
-    return "%d:%02d" % (t.tm_hour % 12 or 12, t.tm_min)
-
-
-class Weather:
+class Weather(Screen):
     def view(self, ctx):
-        w = ctx.state.get("weather") or {}
-        return "weather", (clock_text(), w.get("updated"), w.get("error"), w.get("city"))
+        w = ctx.data
+        return "weather", (clock_text(time.localtime()), w.get("updated"), w.get("error"), w.get("city"))
 
     def render(self, ctx):
         img = blank()
         d = ImageDraw.Draw(img)
-        w = ctx.state.get("weather") or {}
+        w = ctx.data
         if w.get("temp") is None:
             font.centered(d, 24, "WEATHER", (150, 160, 180))
             font.centered(d, 34, w.get("error") or "LOADING", (200, 130, 100))
@@ -110,6 +105,6 @@ class Weather:
             font.draw(d, 61 - font.width(text), 49, text, (190, 170, 255))
         if w.get("humidity") is not None:
             font.draw(d, 3, 57, "%d%%" % w["humidity"], (100, 180, 255))
-        now = clock_text()
+        now = clock_text(time.localtime())
         font.draw(d, 61 - font.width(now), 57, now, (200, 205, 220))
         return img

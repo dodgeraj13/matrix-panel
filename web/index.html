@@ -14,6 +14,7 @@
     <input id="key" type="password" autocomplete="current-password" required>
     <button class="primary">Open</button>
     <p id="login-error" class="error"></p>
+    <a class="muted" href="guest.html">No key? Draw something for the public gallery</a>
   </form>
 
   <main id="app" hidden>
@@ -22,63 +23,18 @@
       <div>
         <h1>Matrix Panel</h1>
         <p id="online" class="muted">Checking…</p>
+        <p id="showing" class="muted"></p>
         <button id="sign-out" class="link">Sign out</button>
       </div>
     </header>
 
-    <nav id="modes">
-      <button data-mode="spotify">Spotify</button>
-      <button data-mode="draw">Draw</button>
-      <button data-mode="weather">Weather</button>
-      <button data-mode="off">Off</button>
-    </nav>
+    <nav id="groups"></nav>
+    <nav id="tabs"></nav>
     <p id="error" class="error" role="alert"></p>
-
-    <section class="card" data-panel="spotify" hidden>
-      <p id="track" class="muted"></p>
-      <button id="link" class="primary">Connect Spotify</button>
-      <button id="unlink" class="link">Disconnect Spotify</button>
-      <label>When paused, after
-        <input id="idle-delay" type="number" min="0" max="3600" inputmode="numeric"> seconds show
-        <select id="idle-show">
-          <option value="weather">Weather</option>
-          <option value="art">The last album</option>
-          <option value="off">Nothing</option>
-        </select>
-      </label>
-      <label>Idle brightness <input id="idle-brightness" type="range" min="0" max="100"></label>
-    </section>
-
-    <section class="card" data-panel="draw" hidden>
-      <canvas id="pad" width="64" height="64" aria-label="Drawing pad"></canvas>
-      <div class="row">
-        <input id="color" type="color" value="#5fd4ff" aria-label="Colour">
-        <button data-tool="brush" class="on">Brush</button>
-        <button data-tool="erase">Erase</button>
-        <button data-tool="fill">Fill</button>
-        <button id="undo">Undo</button>
-        <button id="clear">Clear</button>
-      </div>
-      <label>Brush size <input id="size" type="range" min="1" max="6" value="2"></label>
-      <button id="save-drawing">Save drawing</button>
-      <div id="gallery" class="gallery"></div>
-    </section>
-
-    <section class="card" data-panel="weather" hidden>
-      <p id="forecast" class="muted"></p>
-      <form id="city-form" class="row">
-        <input id="city" placeholder="City" required>
-        <button>Search</button>
-      </form>
-      <div id="cities" class="list"></div>
-      <div class="row">
-        <button data-units="imperial">°F</button>
-        <button data-units="metric">°C</button>
-      </div>
-    </section>
+    <div id="sections"></div>
 
     <form id="notify" class="card">
-      <h2>Send a pop-up</h2>
+      <h2>Send a pop-up to this panel</h2>
       <input id="note-title" maxlength="15" placeholder="Title (optional)">
       <input id="note-text" maxlength="90" placeholder="Message" required>
       <button class="primary" id="note-send">Send</button>

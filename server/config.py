@@ -18,6 +18,8 @@ class Config:
             if not name or len(key) < MIN_KEY_LENGTH:
                 raise RuntimeError("PANEL_KEYS entries look like name:key, key of %d+ characters"
                                    % MIN_KEY_LENGTH)
+            if name == "public":
+                raise RuntimeError("A panel can't be called 'public'")
             self.keys[key] = name
         if not self.keys:
             raise RuntimeError("Set PANEL_KEYS, for example main:<random secret>")
@@ -25,5 +27,7 @@ class Config:
                            or "http://127.0.0.1:8000").rstrip("/")
         self.spotify_id = env.get("SPOTIFY_CLIENT_ID", "")
         self.spotify_secret = env.get("SPOTIFY_CLIENT_SECRET", "")
+        self.mapbox_token = env.get("MAPBOX_TOKEN", "")
+        self.mapbox_style = env.get("MAPBOX_STYLE", "dodgeraj/cmp4j7gvu000k01suhg6l5ylw")
         self.redis_url = env.get("REDIS_URL", "")
         self.data_file = env.get("DATA_FILE") or os.path.join(os.path.dirname(__file__), "data.json")

@@ -6,30 +6,23 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from .auth import current_panel
-from .panel import FRAME_BYTES, Panel
+from .features.base import read_pixels
+from .panel import Panel
 
 router = APIRouter(prefix="/api/device")
 HOLD_S = 25          # how long a quiet poll stays open
-STEP_S = 3           # how often to re-check Spotify while waiting
-
-
-async def refresh(app, panel: Panel):
-    """Bring outside data up to date, off the event loop."""
-    s = panel.settings
-    if s["mode"] == "spotify" and app.state.spotify.ready:
-        await asyncio.to_thread(panel.player.refresh, app.state.spotify, panel)
-    if panel.needs_weather() and s["location"]:
-        await asyncio.to_thread(app.state.weather.get, s["location"], s["units"])
+STEP_S = 3           # how often to re-check outside data while waiting
 
 
 @router.get("/poll")
 async def poll(request: Request, tag: str = "", panel: Panel = Depends(current_panel)):
+    hub = request.app.state.hub
     end = time.monotonic() + request.app.state.hold_s
     while True:
         changed = panel.changed      # grab first, so no change slips past
         panel.last_seen = time.time()
-        await refresh(request.app, panel)
-        doc = panel.document(request.app.state.weather)
+        await hub.refresh(panel)
+        doc = hub.document(panel)
         remaining = end - time.monotonic()
         if doc["tag"] != tag or remaining <= 0:
             return doc
@@ -39,9 +32,9 @@ async def poll(request: Request, tag: str = "", panel: Panel = Depends(current_p
             pass
 
 
-@router.get("/image/{image_id}")
-def image(image_id: str, panel: Panel = Depends(current_panel)):
-    raw = panel.image(image_id)
+@router.get("/image/{number}")
+def image(number: str, panel: Panel = Depends(current_panel)):
+    raw = panel.assets.get(number)
     if raw is None:
         raise HTTPException(404, "No such image")
     return Response(raw, media_type="application/octet-stream")
@@ -49,8 +42,5 @@ def image(image_id: str, panel: Panel = Depends(current_panel)):
 
 @router.post("/frame")
 async def frame(request: Request, panel: Panel = Depends(current_panel)):
-    body = await request.body()
-    if len(body) != FRAME_BYTES:
-        raise HTTPException(400, "A frame is %d bytes" % FRAME_BYTES)
-    panel.frame = body
+    panel.frame = await read_pixels(request)
     return {"ok": True}

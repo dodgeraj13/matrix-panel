@@ -5,13 +5,15 @@ import hashlib
 import io
 import threading
 import time
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import requests
 from PIL import Image
 
 ACCOUNTS = "https://accounts.spotify.com"
-NOW_PLAYING = "https://api.spotify.com/v1/me/player/currently-playing"
+API = "https://api.spotify.com/v1"
+NOW_PLAYING = API + "/me/player/currently-playing"
+ART_HOSTS = (".scdn.co", ".spotifycdn.com")
 SCOPES = "user-read-currently-playing user-read-playback-state"
 SAMPLE_S = 3           # how often to ask Spotify while a panel is watching
 SEEK_MS = 3000         # a jump bigger than this counts as a change
@@ -25,6 +27,7 @@ class SpotifyClient:
     def __init__(self, client_id, secret, redirect_uri, session=None):
         self.id, self.secret, self.redirect_uri = client_id, secret, redirect_uri
         self.session = session or requests.Session()
+        self.app_tokens = {}
 
     @property
     def ready(self):
@@ -57,6 +60,31 @@ class SpotifyClient:
                            "refresh_token": tokens["refresh_token"]})
         new.setdefault("refresh_token", tokens["refresh_token"])
         return new
+
+    def app_token(self):
+        """A token for searching, for panels that haven't linked an account."""
+        if self.app_tokens.get("expires_at", 0) <= time.time():
+            self.app_tokens = self._token({"grant_type": "client_credentials"})
+        return self.app_tokens["access_token"]
+
+    def _api(self, access_token, path, **params):
+        r = self.session.get(API + path, params=params, timeout=10,
+                             headers={"Authorization": "Bearer " + access_token})
+        r.raise_for_status()
+        return r.json()
+
+    def search(self, access_token, query):
+        body = self._api(access_token, "/search", q=query, type="album,track,artist", limit=8)
+        results = []
+        for kind, key in (("album", "albums"), ("track", "tracks"), ("artist", "artists")):
+            for item in (body.get(key) or {}).get("items", []):
+                if item:
+                    results.append(_result(kind, item))
+        return [r for r in results if r["image_url"]]
+
+    def artist_albums(self, access_token, artist_id):
+        body = self._api(access_token, "/artists/%s/albums" % artist_id, limit=10)
+        return [r for r in (_result("album", i) for i in body.get("items", [])) if r["image_url"]]
 
     def now_playing(self, tokens):
         r = self.session.get(NOW_PLAYING, timeout=10,
@@ -91,6 +119,22 @@ class SpotifyClient:
         return image.tobytes()
 
 
+def _result(kind, item):
+    album = item.get("album") if kind == "track" else item
+    images = (album or {}).get("images") or []
+    return {"kind": kind, "id": item.get("id"), "title": item.get("name", ""),
+            "artist": "" if kind == "artist" else
+                      ", ".join(a["name"] for a in item.get("artists", [])[:2]),
+            "image_url": images[0]["url"] if images else None,
+            "thumb_url": images[-1]["url"] if images else None}
+
+
+def is_art_url(url):
+    """Only fetch pictures from Spotify's own image servers."""
+    parts = urlsplit(url)
+    return parts.scheme == "https" and (parts.hostname or "").endswith(ART_HOSTS)
+
+
 class Player:
     """The latest Spotify sample for one panel."""
 
@@ -110,22 +154,20 @@ class Player:
         extra = (time.monotonic() - self.sampled_at) * 1000 if self.playing else 0
         return int(min(self.duration_ms, self.progress_ms + extra))
 
-    def refresh(self, client, panel):
+    def refresh(self, client, account):
         """Ask Spotify if it is time to. Blocking. Errors keep the last sample."""
         with self.lock:
-            tokens = panel.data.get("spotify")
+            tokens = account.tokens
             if not tokens or time.monotonic() < self.next_sample:
                 return
             self.next_sample = time.monotonic() + SAMPLE_S
             try:
                 fresh = client.refreshed(tokens)
                 if fresh is not tokens:
-                    panel.data["spotify"] = fresh
-                    panel.save()
+                    account.tokens = fresh
                 self._take(client, client.now_playing(fresh))
             except SignedOut:
-                panel.data["spotify"] = None
-                panel.save()
+                account.tokens = None
             except Exception as error:
                 response = getattr(error, "response", None)
                 wait = 15
@@ -160,4 +202,4 @@ class Player:
     def view(self, linked):
         return {"linked": linked, "playing": linked and self.playing, "art": self.art_id,
                 "title": self.title, "artist": self.artist, "seq": self.seq,
-                "duration_ms": self.duration_ms, "progress_ms": self.progress()}
+                "duration_ms": self.duration_ms, "now_progress_ms": self.progress()}

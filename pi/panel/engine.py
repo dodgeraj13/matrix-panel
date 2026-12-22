@@ -30,35 +30,37 @@ class Engine:
         self.upright = self.base      # last frame before rotation, for the web preview
 
     def choose(self, state, now):
-        """(screen name, brightness) for this moment."""
-        if state is None:
-            return "connecting", 40
-        mode = state.get("mode", "off")
-        bright = int(state.get("brightness", 60))
-        if mode != "spotify":
-            self.paused_since = None
-            return (mode if mode in SCREENS else "off"), bright
+        """(screen name, brightness, that screen's data) for this moment.
 
-        music = state.get("music") or {}
-        if music.get("playing") or not music.get("linked"):
+        The server decides which screen is up. The one thing decided here is
+        what to show once music has been paused for a while, so that it works
+        on the Pi's own clock.
+        """
+        if state is None:
+            return "connecting", 40, {}
+        screen = state.get("screen", "off")
+        bright = int(state.get("brightness", 60))
+        data = state.get("data") or {}
+        if screen != "spotify" or data.get("playing") or not data.get("linked"):
             self.paused_since = None
-            return "spotify", bright
+            return (screen if screen in SCREENS else "off"), bright, data
 
         # Paused: stay on the art at full brightness for a grace period, then
         # switch to the idle choice at idle brightness.
+        idle = state.get("idle") or {}
         if self.paused_since is None:
             self.paused_since = now
-        if now - self.paused_since < float(state.get("idle_delay", 30)):
-            return "spotify", bright
-        idle = int(state.get("idle_brightness", 20))
-        show = state.get("idle_show", "weather")
-        return {"art": "spotify", "weather": "weather"}.get(show, "off"), idle
+        if now - self.paused_since < float(idle.get("delay", 30)):
+            return "spotify", bright, data
+        show = idle.get("screen", "off")
+        return ((show if show in SCREENS else "off"), int(idle.get("brightness", 20)),
+                idle.get("data") or {})
 
     def step(self, state, images, now, received_at):
         """Returns (frame or None if nothing changed, brightness, seconds to wait)."""
-        name, brightness = self.choose(state, now)
+        name, brightness, data = self.choose(state, now)
         screen = SCREENS[name]
-        ctx = Context(state, images, now, received_at)
+        ctx = Context(data, images, now, received_at)
         scene, key = screen.view(ctx)
 
         if scene != self.scene:
@@ -85,7 +87,11 @@ class Engine:
         rotation = int((state or {}).get("rotation", 0))
         signature = (scene, key, brightness, rotation, rows, self.notice.seen, round(fade, 2))
         animating = self.fade_from is not None or self.notice.animating(now)
-        delay = ANIM_DELAY if animating else IDLE_DELAY
+        if animating:
+            delay = ANIM_DELAY
+        else:
+            rate = screen.fps(ctx)          # moving screens ask for more
+            delay = min(IDLE_DELAY, 1.0 / rate) if rate else IDLE_DELAY
         if signature == self.shown:
             return None, brightness, delay
         self.shown = signature

@@ -1,72 +1,177 @@
-// Sign-in, the mode buttons, the live preview, and display settings.
+// Sign-in, navigation, the live preview and display settings. Each feature
+// lives in features/ and is listed below.
 import { api, attempt, key, paint, showError } from "./api.js";
-import * as spotify from "./spotify.js";
-import * as draw from "./draw.js";
-import * as weather from "./weather.js";
+import { button, el } from "./ui.js";
+import spotify from "./features/spotify.js";
+import custom from "./features/custom.js";
+import draw from "./features/draw.js";
+import picture from "./features/picture.js";
+import gallery from "./features/gallery.js";
+import weather from "./features/weather.js";
+import clock from "./features/clock.js";
+import stocks from "./features/stocks.js";
+import mlb from "./features/mlb.js";
+import map from "./features/map.js";
+import text from "./features/text.js";
+import gif from "./features/gif.js";
+import timer from "./features/timer.js";
+import stopwatch from "./features/stopwatch.js";
+import screensaver from "./features/screensaver.js";
+import messages from "./features/messages.js";
 
+const GROUPS = [
+  ["Music", [spotify, custom]],
+  ["Art", [draw, picture, gallery]],
+  ["Info", [weather, clock, stocks, mlb, map]],
+  ["General", [text, gif, timer, stopwatch, screensaver]],
+  ["Messages", [messages]],
+];
+const FEATURES = GROUPS.flatMap(([, items]) => items);
 const $ = (id) => document.getElementById(id);
-const tabs = [spotify, draw, weather];
-let status = null;
-let timer = null;
 
-async function save(change) {
-  await attempt(async () => {
-    await api("/settings", { method: "POST", json: change });
-    await refresh();
-  });
+let status = null;
+let open = null;            // the feature whose controls are on screen
+let timers = [];
+let tick = 0;
+let offline = false;       // the refresh loop only clears errors it raised itself
+
+const sections = new Map(); // feature id -> {root, view}
+
+export const app = {
+  get status() { return status; },
+  /** POST (or another method) then refresh what's on screen. */
+  async send(path, json, method = "POST") {
+    return attempt(async () => {
+      const reply = await api(path, { method, json });
+      await refresh(true);
+      return reply;
+    });
+  },
+  refresh: () => refresh(true),
+  /** Open another feature's controls and hand it something. */
+  open(id, payload) {
+    show(FEATURES.find((f) => f.id === id));
+    if (payload !== undefined) sections.get(id).view.receive(payload);
+  },
+};
+
+function groupOf(feature) {
+  return GROUPS.find(([, items]) => items.includes(feature));
+}
+
+function build(feature) {
+  if (!sections.has(feature.id)) {
+    const root = el("section", { class: "card" });
+    const bar = el("button", { type: "button", class: "primary", hidden: true,
+                               onclick: () => switchTo(feature) }, "Show " + feature.label + " on the panel");
+    const body = el("div", { class: "card-body" });
+    root.append(bar, body);
+    body.style.display = "contents";
+    $("sections").append(root);
+    sections.set(feature.id, { root, bar, view: feature.create(body, app) });
+  }
+  return sections.get(feature.id);
+}
+
+function show(feature) {
+  open = feature;
+  build(feature);
+  for (const [id, s] of sections) s.root.hidden = id !== feature.id;
+  const [, items] = groupOf(feature);
+  $("tabs").replaceChildren(...(items.length > 1 ? items.map((f) =>
+    button(f.label, () => { show(f); if (f.screen) switchTo(f); }, { class: f === feature ? "on" : "" })) : []));
+  for (const b of $("groups").children) b.classList.toggle("on", b.dataset.group === groupOf(feature)[0]);
+  render();
+  attempt(load);
+}
+
+async function switchTo(feature) {
+  await app.send("/settings", { mode: feature.screen });
+}
+
+async function load() {
+  const feature = open;
+  if (!feature || !status) return;
+  const data = feature.path === null ? null : await api(feature.path || "/" + feature.id);
+  if (feature === open) await sections.get(feature.id).view.update(data, status);
 }
 
 function render() {
+  if (!status) return;
   const s = status.settings;
   $("online").textContent = status.online ? "Panel online" : "Panel offline";
-  for (const b of $("modes").children) b.classList.toggle("on", b.dataset.mode === s.mode);
-  for (const el of document.querySelectorAll("[data-panel]")) el.hidden = el.dataset.panel !== s.mode;
+  const now = FEATURES.find((f) => f.screen === status.showing);
+  $("showing").textContent = status.showing === "message" ? "Showing a message"
+    : "Showing " + (now ? now.label : "nothing");
   if (document.activeElement !== $("brightness")) $("brightness").value = s.brightness;
   $("rotate").textContent = "Rotate (now " + s.rotation + "°)";
-  for (const tab of tabs) tab.update(status);
+  if (open) sections.get(open.id).bar.hidden = !open.screen || s.mode === open.screen;
+  const badge = $("groups").querySelector("[data-group=Messages] .badge");
+  badge.hidden = !status.inbox;
+  badge.textContent = status.inbox;
+  $("off").classList.toggle("on", s.mode === "off");
 }
 
-async function refresh() {
+async function refresh(withFeature) {
   status = await api("/status");
+  if (!open) show(FEATURES.find((f) => f.screen === status.settings.mode) || spotify);
   render();
   const frame = await api("/frame");
-  if (frame) paint($("preview"), frame);
-  else paint($("preview"), new Uint8Array(64 * 64 * 3));
+  paint($("preview"), frame || new Uint8Array(64 * 64 * 3));
+  if (withFeature) await load();
 }
 
 async function loop() {
-  clearTimeout(timer);
+  timers.forEach(clearTimeout);
+  timers = [];
   if (!document.hidden) {
-    try { await refresh(); showError(""); }
-    catch (e) { if (e.status === 401) return signOut(e.message); showError(e.message); }
+    try {
+      await refresh(++tick % 2 === 0);
+      if (offline) showError("");
+      offline = false;
+    } catch (e) {
+      if (e.status === 401) return signOut(e.message);
+      offline = true;
+      showError(e.message);
+    }
   }
-  timer = setTimeout(loop, 2000);
+  timers.push(setTimeout(loop, 2000));
 }
 
 function signOut(message) {
-  clearTimeout(timer);
+  timers.forEach(clearTimeout);
   key.clear();
   $("app").hidden = true;
   $("login").hidden = false;
   $("login-error").textContent = message || "";
 }
 
-function open() {
+function start() {
   $("login").hidden = true;
   $("app").hidden = false;
   loop();
 }
 
+for (const [name, items] of GROUPS) {
+  const b = button(name, () => {
+    const current = status && items.find((f) => f.screen === status.settings.mode);
+    show(current || items[0]);
+  });
+  b.dataset.group = name;
+  if (name === "Messages") b.append(el("span", { class: "badge", hidden: true }));
+  $("groups").append(b);
+}
+$("groups").append(button("Off", () => app.send("/settings", { mode: "off" }), { id: "off" }));
+
 $("login").addEventListener("submit", (event) => {
   event.preventDefault();
   key.set($("key").value.trim());
   $("key").value = "";
-  open();
+  start();
 });
 $("sign-out").addEventListener("click", () => signOut());
-for (const b of $("modes").children) b.addEventListener("click", () => save({ mode: b.dataset.mode }));
-$("brightness").addEventListener("change", (e) => save({ brightness: Number(e.target.value) }));
-$("rotate").addEventListener("click", () => save({ rotation: (status.settings.rotation + 90) % 360 }));
+$("brightness").addEventListener("change", (e) => app.send("/settings", { brightness: Number(e.target.value) }));
+$("rotate").addEventListener("click", () => app.send("/settings", { rotation: (status.settings.rotation + 90) % 360 }));
 $("notify").addEventListener("submit", (event) => {
   event.preventDefault();
   attempt(async () => {
@@ -79,5 +184,4 @@ $("notify").addEventListener("submit", (event) => {
 });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("app").hidden) loop(); });
 
-for (const tab of tabs) tab.init(save);
-if (key.get()) open(); else $("login").hidden = false;
+if (key.get()) start(); else $("login").hidden = false;

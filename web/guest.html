@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Draw for the Matrix</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main>
+    <header><div>
+      <h1>Draw for the Matrix</h1>
+      <p class="muted">Your 64×64 drawing goes to the public gallery.</p>
+    </div></header>
+    <section class="card" id="pad"></section>
+    <button class="primary" id="share">Share to the public gallery</button>
+    <p id="error" class="error" role="alert"></p>
+    <section class="card"><h2>Public gallery</h2><div id="gallery" class="gallery"></div></section>
+    <a href="./">Sign in with a panel key</a>
+  </main>
+  <script type="module" src="js/guest.js"></script>
+</body>
+</html>

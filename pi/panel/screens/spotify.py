@@ -1,29 +1,28 @@
 from PIL import ImageDraw
 
 from .. import SIZE, font
-from .base import blank, picture
+from .base import Screen, blank, picture
 
 
 def bar_width(ctx):
     """Progress bar length, advanced locally between server updates."""
-    music = ctx.state.get("music") or {}
+    music = ctx.data
     duration = music.get("duration_ms") or 0
     if not music.get("playing") or duration <= 0:
         return 0
-    position = (music.get("progress_ms") or 0) + (ctx.now - ctx.received_at) * 1000
+    position = (music.get("now_progress_ms") or 0) + ctx.since * 1000
     return max(0, min(SIZE, int(SIZE * position / duration)))
 
 
-class Spotify:
+class Spotify(Screen):
     def view(self, ctx):
-        music = ctx.state.get("music") or {}
-        if not music.get("linked"):
+        if not ctx.data.get("linked"):
             return "spotify-unlinked", None
-        art = music.get("art")
-        return ("art", art), (art in ctx.images, bar_width(ctx))
+        asset = ctx.data.get("asset")
+        return ("art", asset), (asset in ctx.images, bar_width(ctx))
 
     def render(self, ctx):
-        music = ctx.state.get("music") or {}
+        music = ctx.data
         if not music.get("linked"):
             img = blank()
             d = ImageDraw.Draw(img)
@@ -31,7 +30,7 @@ class Spotify:
             font.centered(d, 34, "NOT LINKED", (120, 120, 120))
             return img
 
-        img = picture(ctx, music.get("art"))
+        img = picture(ctx, music.get("asset"))
         width = bar_width(ctx)
         if music.get("playing") and music.get("duration_ms"):
             d = ImageDraw.Draw(img)

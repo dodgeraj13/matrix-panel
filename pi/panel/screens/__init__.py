@@ -1,20 +1,34 @@
-"""Screens: one file per thing the panel can show.
+"""Screens: what the panel can show. The names match the server's.
 
-A screen is a module-level object with:
+A screen has:
 
     view(ctx)    -> (scene, key)  cheap. A new `scene` crossfades; a new `key`
                                   just redraws. Unchanged means do nothing.
+    fps(ctx)     -> how often to look again while something moves (0 = still)
     render(ctx)  -> 64x64 RGB image
 
-To add a feature, write a file here and add it to SCREENS.
+To add one, write a file here and add it to SCREENS.
 """
 
-from . import draw, spotify, status, weather
+from . import (clock, gif, map, message, mlb, screensaver, spotify, status, still, stocks, text,
+               timing, weather)
 
 SCREENS = {
     "connecting": status.Connecting(),
     "off": status.Off(),
     "spotify": spotify.Spotify(),
-    "draw": draw.Draw(),
+    "custom": still.Still("custom"),
+    "draw": still.Still("draw", fade=False),
+    "picture": still.Still("picture"),
     "weather": weather.Weather(),
+    "clock": clock.Clock(),
+    "stocks": stocks.Stocks(),
+    "mlb": mlb.Mlb(),
+    "map": map.Map(),
+    "text": text.Text(),
+    "gif": gif.Gif(),
+    "timer": timing.Timer(),
+    "stopwatch": timing.Stopwatch(),
+    "screensaver": screensaver.Screensaver(),
+    "message": message.Message(),
 }

@@ -36,10 +36,12 @@ def bench(panel):
     from .engine import Engine
 
     images = {"a": os.urandom(FRAME_BYTES)}
-    music = {"linked": True, "playing": True, "art": "a", "progress_ms": 1, "duration_ms": 9}
+    music = {"linked": True, "playing": True, "asset": "a", "now_progress_ms": 1, "duration_ms": 9}
     weather = {"temp": 72, "high": 80, "low": 60, "code": 2, "city": "TEST", "updated": 1}
-    for name, state in (("spotify", {"mode": "spotify", "music": music}),
-                        ("weather", {"mode": "weather", "weather": weather, "rotation": 90})):
+    saver = {"animations": ["plasma"], "cycle": 99, "fade": 0}
+    for name, data in (("spotify", music), ("weather", weather), ("screensaver", saver),
+                       ("clock", {"face": "analog"})):
+        state = {"screen": name, "data": data, "rotation": 90}
         engine, spent = Engine(), []
         for i in range(30):
             engine.shown = engine.key = None          # force a full redraw
@@ -82,6 +84,7 @@ def main():
 
     while True:
         link.changed.clear()
+        started = time.monotonic()
         try:
             frame, brightness, delay = engine.step(
                 link.state, link.images, time.monotonic(), link.received_at)
@@ -93,7 +96,8 @@ def main():
             print("[panel] draw error: %r" % error, flush=True)
             delay = 1.0
         if delay < 0.1:
-            time.sleep(delay)
+            # Count the time spent drawing, so animations keep their pace.
+            time.sleep(max(0.005, delay - (time.monotonic() - started)))
         else:
             link.changed.wait(delay)
 

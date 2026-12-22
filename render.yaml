@@ -14,3 +14,5 @@ services:
         sync: false
       - key: SPOTIFY_CLIENT_SECRET
         sync: false
+      - key: MAPBOX_TOKEN
+        sync: false
