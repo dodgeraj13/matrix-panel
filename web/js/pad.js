@@ -19,7 +19,8 @@ export function createPad(container, onChange, { send } = {}) {
     tool = name;
     tools.forEach((b) => b.classList.toggle("on", b.textContent.toLowerCase() === name));
   }
-  const changed = () => { paint(canvas, pixels); onChange(); };
+  const draw = () => { paint(canvas, pixels); drawGrid(); };
+  const changed = () => { draw(); onChange(); };
   const remember = () => { history.push(pixels.slice()); if (history.length > 30) history.shift(); };
   const ink = () => tool === "erase" ? [0, 0, 0] : [1, 3, 5].map((i) => parseInt(color.value.slice(i, i + 2), 16));
 
@@ -76,18 +77,51 @@ export function createPad(container, onChange, { send } = {}) {
   });
   for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { last = null; });
 
-  // Lines between the pixels, only on screen. Remembered on this device.
-  const frame = el("div", { class: "pad-frame" }, canvas);
-  const grid = button("Grid", () => showGrid(!frame.classList.contains("grid")));
-  function showGrid(on) {
-    frame.classList.toggle("grid", on);
-    grid.classList.toggle("on", on);
-    grid.setAttribute("aria-pressed", on);
-    try { localStorage.setItem("pad-grid", on ? "1" : ""); } catch {}
-  }
-  let saved = "";
+  // Grid lines, only on screen: a second canvas over the pad, at the screen's own
+  // resolution. Remembered on this device.
+  const overlay = el("canvas", { class: "pad-lines", ariaHidden: "true" });
+  const frame = el("div", { class: "pad-frame" }, canvas, overlay);
+  const grid = el("select", { ariaLabel: "Grid lines", onchange: () => {
+    try { localStorage.setItem("pad-grid", grid.value); } catch {}
+    drawGrid();
+  } }, el("option", { value: "0" }, "No grid"),
+       ...[4, 8, 16, 32, 64].map((n) => el("option", { value: String(n) }, `${n}×${n} grid`)));
+  let saved = null;
   try { saved = localStorage.getItem("pad-grid"); } catch {}
-  showGrid(!!saved);
+  grid.value = saved === "1" ? "64" : saved || "0";      // "1" was the old on/off switch
+
+  function drawGrid() {
+    const scale = window.devicePixelRatio || 1;
+    const width = Math.round(overlay.clientWidth * scale);
+    if (!width) return;                                  // not on screen yet
+    if (overlay.width !== width) overlay.width = overlay.height = width;
+    const ctx = overlay.getContext("2d");
+    ctx.clearRect(0, 0, width, width);
+    const squares = Number(grid.value);
+    if (!squares) return;
+    const thick = Math.max(1, Math.round(scale * 0.75));
+    const edge = (i) => Math.round(i * width / 64);      // where pixel i starts
+    // Each stretch of line is dark over a light colour and light over a dark one,
+    // so it shows whatever is drawn under it.
+    const dark = new Path2D(), light = new Path2D();
+    const brightness = (x, y) => {
+      const i = (y * 64 + x) * 3;
+      return 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+    };
+    for (let at = 64 / squares; at < 64; at += 64 / squares) {
+      const start = edge(at) - Math.floor(thick / 2);
+      for (let i = 0; i < 64; i++) {
+        const length = edge(i + 1) - edge(i);
+        (brightness(at - 1, i) + brightness(at, i) > 180 ? dark : light).rect(start, edge(i), thick, length);
+        (brightness(i, at - 1) + brightness(i, at) > 180 ? dark : light).rect(edge(i), start, length, thick);
+      }
+    }
+    ctx.fillStyle = "rgba(0, 0, 0, .55)";
+    ctx.fill(dark);
+    ctx.fillStyle = "rgba(255, 255, 255, .3)";
+    ctx.fill(light);
+  }
+  new ResizeObserver(drawGrid).observe(overlay);         // full screen, rotation, tab shown
 
   const undo = button("Undo", () => { const p = history.pop(); if (p) { pixels.set(p); changed(); } });
   const clear = button("Clear", () => { remember(); pixels.fill(0); changed(); });
@@ -125,12 +159,12 @@ export function createPad(container, onChange, { send } = {}) {
       el("label", {}, "Brush size", size),
       sending));
   container.append(box);
-  paint(canvas, pixels);
+  draw();
 
   return {
     bytes: () => pixels.slice(),
     /** Show a picture without reporting it as a change. */
-    load(bytes) { pixels.set(bytes); paint(canvas, pixels); },
+    load(bytes) { pixels.set(bytes); draw(); },
     /** Replace the drawing, as if the user had drawn it. */
     replace(bytes) { remember(); pixels.set(bytes); changed(); },
   };
