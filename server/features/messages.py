@@ -47,7 +47,8 @@ class Messages(Feature):
         return self.state(panel)["name"] or panel.name.title()
 
     def takes_over(self, panel):
-        return "message" if self.state(panel)["inbox"] else None
+        # Anything already waiting stays in the inbox until Do Not Disturb is off.
+        return "message" if self.state(panel)["inbox"] and not panel.settings["dnd"] else None
 
     def forget(self, gone):
         self.codes = {c: v for c, v in self.codes.items() if v[0] != gone.name}
@@ -167,6 +168,9 @@ class Messages(Feature):
             other = contact and self.hub.panels.get(contact["panel"])
             if not other:
                 raise HTTPException(404, "Pair with that panel first")
+            if other.settings["dnd"]:
+                raise HTTPException(409, "%s has Do Not Disturb on, so this wasn't sent"
+                                    % contact["nickname"])
             picture = self._picture(panel, request)
             text = request.text.strip()
             if not text and not picture:

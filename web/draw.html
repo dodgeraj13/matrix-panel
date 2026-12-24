@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <title>Draw on my matrix</title>
+  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <main>
+    <header><div>
+      <h1 id="title">Draw on a matrix</h1>
+      <p class="muted">What you send shows up on their LED panel.</p>
+    </div></header>
+    <div id="studio" hidden>
+      <nav>
+        <button type="button" id="later" class="on">Draw, then send</button>
+        <button type="button" id="live">Draw live</button>
+      </nav>
+      <section class="card" id="pad"></section>
+      <button type="button" class="primary" id="send">Send</button>
+    </div>
+    <p id="note" class="muted" role="status"></p>
+    <p id="error" class="error" role="alert"></p>
+  </main>
+  <script type="module" src="js/visit-guest.js"></script>
+</body>
+</html>

@@ -149,7 +149,7 @@ class CoreTests(Base):
 
     def test_every_mode_produces_a_document(self):
         for name in self.hub.screens:
-            if name == "message":
+            if name in ("message", "visit"):    # these arrive; you don't pick them
                 continue
             self.mode(name)
             self.assertEqual(self.poll()["screen"], name)
@@ -350,6 +350,14 @@ class TakeoverTests(Base):
         self.post("/api/messages/sent/%s/unsend" % sent["now!"]["id"])
         self.assertEqual(self.poll(headers=B)["screen"], "weather")
         self.post("/api/messages/send", {"to": "nobody", "text": "x"}, status=404)
+
+        self.post("/api/messages/send", {"to": to, "text": "waiting"})
+        self.post("/api/settings", {"dnd": True}, B)
+        self.assertEqual(self.poll(headers=B)["screen"], "weather")        # held back
+        self.post("/api/messages/send", {"to": to, "text": "blocked"}, status=409)
+        self.assertEqual([m["text"] for m in self.get("/api/messages", B).json()["inbox"]], ["waiting"])
+        self.post("/api/settings", {"dnd": False}, B)
+        self.assertEqual(self.poll(headers=B)["screen"], "message")
 
         self.post("/api/messages/contacts/" + to, method="delete")
         self.assertEqual(self.get("/api/messages", B).json()["contacts"], [])

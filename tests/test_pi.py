@@ -38,6 +38,7 @@ SAMPLES = {
                                     "now_progress_ms": 10, "duration_ms": 100}],
     "custom": [{"asset": "r"}, {"asset": None}],
     "draw": [{"asset": "r"}], "picture": [{"asset": "missing"}],
+    "visit": [{"asset": "r"}, {"asset": None}],
     "weather": [WEATHER, {"error": "NO SIGNAL"}],
     "clock": [{"face": "analog"}, {"face": "digital"}],
     "stocks": [{"quotes": []}, {"quotes": [{"symbol": "AAPL"}]},

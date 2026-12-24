@@ -16,6 +16,7 @@ class Settings(BaseModel):
     brightness: Optional[int] = Field(None, ge=0, le=100)
     rotation: Optional[Literal[0, 90, 180, 270]] = None
     transition: Optional[Literal["fade", "slide", "up", "none"]] = None
+    dnd: Optional[bool] = None
 
 
 class Notification(BaseModel):
@@ -40,6 +41,8 @@ async def settings(change: Settings, request: Request, panel: Panel = Depends(cu
     hub = request.app.state.hub
     panel.settings.update(change.model_dump(exclude_none=True, exclude={"mode"}))
     panel.save("panel")
+    if change.dnd:
+        hub.features["visit"].take_down(panel)
     if change.brightness is not None:
         hub.features["dim"].brightness_picked(panel)
     if change.mode:

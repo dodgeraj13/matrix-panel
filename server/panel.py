@@ -8,7 +8,8 @@ import time
 
 FRAME_BYTES = 64 * 64 * 3
 ONLINE_S = 40
-DEFAULT_SETTINGS = {"mode": "off", "brightness": 60, "rotation": 90, "transition": "fade"}
+DEFAULT_SETTINGS = {"mode": "off", "brightness": 60, "rotation": 90, "transition": "fade",
+                    "dnd": False}       # do not disturb: nothing from other people
 KEEP_ASSETS = 16
 
 

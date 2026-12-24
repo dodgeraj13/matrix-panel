@@ -1,7 +1,7 @@
 // Sign-in, navigation, the live preview and display settings. Each feature
 // lives in features/ and is listed below.
 import { api, attempt, key, paint, showError } from "./api.js";
-import { button, el } from "./ui.js";
+import { button, el, set } from "./ui.js";
 import spotify from "./features/spotify.js";
 import custom from "./features/custom.js";
 import draw from "./features/draw.js";
@@ -19,6 +19,7 @@ import timer from "./features/timer.js";
 import stopwatch from "./features/stopwatch.js";
 import screensaver from "./features/screensaver.js";
 import messages from "./features/messages.js";
+import visit from "./features/visit.js";
 import schedule from "./features/schedule.js";
 import { renderBars, setUpBars } from "./schedule-bar.js";
 import { renderDisplay, setUpDisplay } from "./display.js";
@@ -28,7 +29,7 @@ const GROUPS = [
   ["Art", [draw, picture, gallery]],
   ["Info", [weather, clock, stocks, mlb, nfl, map]],
   ["General", [text, gif, timer, stopwatch, screensaver]],
-  ["Messages", [messages]],
+  ["Messages", [messages, visit]],
 ];
 const FEATURES = GROUPS.flatMap(([, items]) => items);
 const PAGES = [...FEATURES, schedule];       // the editor isn't in any group
@@ -120,7 +121,9 @@ function render() {
   $("online").textContent = status.name + (status.online ? " is online" : " is offline");
   const now = FEATURES.find((f) => f.screen === status.showing);
   $("showing").textContent = status.showing === "message" ? "Showing a message"
+    : status.showing === "visit" ? "Showing a drawing from your link"
     : now ? "Showing " + now.label : "Screen off";
+  set($("dnd-on"), s.dnd);
   renderBars(status);
   renderDisplay(status);
   const badge = $("groups").querySelector("[data-group=Messages] .badge");
@@ -187,6 +190,10 @@ $("login").addEventListener("submit", (event) => {
 });
 $("sign-out").addEventListener("click", () => signOut());
 setUpBars(app);
+$("dnd-on").addEventListener("change", (e) => {
+  e.target.blur();                  // so a failed change snaps back to the truth
+  app.send("/settings", { dnd: e.target.checked });
+});
 setUpDisplay(app);
 $("notify").addEventListener("submit", (event) => {
   event.preventDefault();

@@ -5,7 +5,7 @@ import { el, empty, thumbnail } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
 const LABELS = { off: "Off", spotify: "Live Music", custom: "Custom Music", mlb: "MLB", nfl: "NFL", gif: "GIF",
-                 message: "A message" };
+                 message: "A message", visit: "A drawing from a link" };
 const FRAME_MS = 2000;            // a Pi sends a new picture at most this often
 const OVERVIEW_MS = 5000;
 const BLANK = new Uint8Array(64 * 64 * 3);
