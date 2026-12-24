@@ -141,6 +141,35 @@ class VisitTests(Base):
         visit.state(panel)["token"] = "from-the-first-version"
         self.draw(headers={"Authorization": "Bearer from-the-first-version"})
 
+    def save(self, to, headers=None, raw=DRAWING, status=200):
+        reply = self.web.post("/api/visit/guest/save?to=" + to, headers=headers or self.friend,
+                              content=raw)
+        self.assertEqual(reply.status_code, status, reply.text[:200])
+
+    def test_saving_to_either_gallery_without_showing_it(self):
+        self.mode("clock")
+        self.save("mine")
+        self.save("public")
+        self.assertEqual(self.poll()["screen"], "clock")
+        for scope in ("mine", "public"):
+            items = self.get("/api/gallery/" + scope).json()["items"]
+            self.assertEqual([i["by"] for i in items], ["Guest"])
+            kept = self.get("/api/gallery/%s/%s" % (scope, items[0]["id"])).content
+            self.assertEqual(kept, DRAWING)
+        self.assertEqual(self.get("/api/gallery/mine", B).json()["items"], [])
+
+    def test_saving_has_limits(self):
+        self.save("mine", self.link("messages"), status=403)
+        self.save("mine", raw=bytes(12288), status=400)
+        self.save("elsewhere", status=422)
+        for number in range(20):
+            self.save("mine", raw=bytes((number + 1,)) * 12288)
+        self.save("mine", status=409)
+        self.post("/api/settings", {"dnd": True})
+        self.save("mine", status=409)
+        self.save("public")                                   # not sent to them, so allowed
+        self.save("public", status=429)
+
     def test_links_belong_to_one_panel(self):
         self.draw()
         self.assertNotEqual(self.poll(headers=B)["screen"], "visit")

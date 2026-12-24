@@ -51,6 +51,22 @@ $("send").addEventListener("click", () => attempt(async () => {
   try { await put(false); } finally { $("send").disabled = false; }
 }));
 
+for (const [id, to, done] of [["save-mine", "mine", "Saved"], ["save-public", "public", "Shared"]]) {
+  const button = $(id);
+  button.addEventListener("click", () => attempt(async () => {
+    const label = button.textContent;
+    button.disabled = true;
+    try {
+      await api("/visit/guest/save?to=" + to, { method: "POST", bytes: pad.bytes(), auth: token() });
+      button.textContent = done;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    } finally {
+      button.textContent = label;
+      button.disabled = false;
+    }
+  }));
+}
+
 try { $("sender").value = localStorage.getItem("guest-name") || ""; } catch {}
 
 $("messaging").addEventListener("submit", (event) => {
@@ -87,6 +103,7 @@ async function start() {
   if (!token()) throw new Error("That link is incomplete. Ask for it again.");
   const { name, online, dnd, can } = await api("/visit/guest", { auth: token() });
   $("title").textContent = "Send to " + name;
+  $("save-mine").textContent = "Save to " + name + "'s gallery";
   $("drawing").hidden = !can.includes("draw");
   $("messaging").hidden = !can.includes("messages");
   say(dnd ? "They have Do Not Disturb on right now, so nothing will get through."

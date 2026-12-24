@@ -112,7 +112,7 @@ class Gallery(Feature):
             return {"ok": True}
 
     # ── the public guest page: look and add, never delete ──
-    def _limit(self, request):
+    def limit(self, request):
         now = time.time()
         address = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() \
             or (request.client.host if request.client else "?")
@@ -138,5 +138,5 @@ class Gallery(Feature):
             raw = await read_pixels(request)
             if not any(raw):
                 raise HTTPException(400, "Draw something first")
-            self._limit(request)
+            self.limit(request)
             return {"id": self.add(None, "public", raw, "drawing", "Guest")}

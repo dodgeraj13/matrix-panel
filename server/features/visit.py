@@ -19,6 +19,7 @@ from .base import Feature, read_pixels
 
 MUTE_S = 120          # after you take a drawing down, live strokes stay off this long
 MAX_WAITING = 3       # uncleared messages from links, so nobody can flood the inbox
+MAX_SAVED = 20        # link drawings in one private gallery, so there's room for yours
 KINDS = {"draw": ("draw",), "messages": ("messages",), "both": ("draw", "messages")}
 Kind = Literal["draw", "messages", "both"]
 
@@ -162,6 +163,24 @@ class Visit(Feature):
             panel.wake()                                   # show it first, persist after
             await asyncio.to_thread(panel.save, self.name)
             return self._where(panel, "Sent.")
+
+        @router.post("/guest/save")
+        async def save(request: Request, to: Literal["mine", "public"] = "mine",
+                       guest=Depends(self._allowed("draw"))):
+            """Keep a drawing without putting it on the panel."""
+            panel, _ = guest
+            raw = await read_pixels(request)
+            if not any(raw):
+                raise HTTPException(400, "Draw something first")
+            gallery = self.hub.features["gallery"]
+            if to == "public":
+                gallery.limit(request)                  # the same pace as the open guest page
+            elif panel.settings["dnd"]:
+                raise HTTPException(409, "They have Do Not Disturb on, so this wasn't saved.")
+            elif sum(1 for i in gallery.items(panel, "mine") if i["by"] == "Guest") >= MAX_SAVED:
+                raise HTTPException(409, "Their gallery can't take any more guest drawings.")
+            gallery.add(panel, to, raw, "drawing", "Guest")
+            return {"ok": True}
 
         @router.post("/guest/message")
         async def message(request: Message, guest=Depends(self._allowed("messages"))):
