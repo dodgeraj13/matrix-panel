@@ -13,8 +13,8 @@ from fastapi.testclient import TestClient
 from server.config import Config
 from server.main import create_app
 from server.store import SqliteStore
-from panel.engine import Engine, transition  # noqa: E402  (path added by test_pi)
 import test_pi  # noqa: F401
+from panel.engine import Engine, transition  # noqa: E402  (path added by test_pi)
 from PIL import Image
 
 ADMIN_KEY = "z" * 24

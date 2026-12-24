@@ -95,3 +95,13 @@ body.admin main { max-width: 640px; }
 .panel small { color: var(--muted); }
 .copy { display: flex; gap: 6px; }
 .copy input { flex: 1; font: 13px ui-monospace, monospace; }
+body.status main { max-width: 900px; }
+.status h1 { margin-bottom: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.tiles.stale { opacity: .45; }
+.tile { margin: 0; }
+.tile canvas { width: 100%; max-width: 420px; aspect-ratio: 1; align-self: center; }
+.tile[data-online="true"] { border-color: #3ddc84; }
+.state { font-size: 13px; color: var(--muted); }
+.state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+.tile[data-online="true"] .state { color: #3ddc84; }

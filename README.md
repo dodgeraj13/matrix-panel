@@ -70,11 +70,12 @@ them. An internet outage with the router still up does nothing.
 |---|---|
 | Music | Spotify (live), custom album art with rotation |
 | Art | Draw, picture upload, private and public galleries, guest drawing page (`/guest.html`) |
-| Info | Weather, clock, stocks, MLB, commute map |
+| Info | Weather, clock, stocks, MLB, NFL, commute map |
 | General | Text, GIF, timer, stopwatch, screensaver |
 | Messages | Pair two panels, send text or pictures, see whether it was dismissed, unsend |
 | Always there | Weekly schedule, sleep, night dimming, Wi-Fi setup, fade or slide transitions |
 | Admin (`/admin.html`) | Every panel and its status, adding Pis, keys, the public gallery |
+| Status (`/status.html`) | Read-only live view of what every panel is showing (admin key) |
 
 ## Where things live
 
@@ -85,7 +86,7 @@ them. An internet outage with the router still up does nothing.
 | The pop-up banner | `pi/panel/overlay.py` |
 | LED hardware settings | `pi/panel/display.py`, `pi/config.json` |
 | A feature's settings and routes | `server/features/` |
-| Spotify, MLB, stocks, weather, map data | `server/providers/` |
+| Spotify, MLB, NFL, stocks, weather, map data | `server/providers/` |
 | Which feature wins the screen | `TAKEOVERS` in `server/features/__init__.py` |
 | Schedule rules / sleep and dimming | `server/features/schedule.py` / `power.py` |
 | Wi-Fi setup | `pi/panel/wifi.py` |

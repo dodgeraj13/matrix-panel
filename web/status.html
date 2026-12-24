@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Matrix Panels: Status</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+</head>
+<body class="status">
+  <form id="login" class="card" hidden>
+    <h1>Panel status</h1>
+    <label for="key">Admin key</label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <button class="primary">Open</button>
+    <p id="login-error" class="error"></p>
+  </form>
+
+  <main id="app" hidden>
+    <div class="spread">
+      <h1>Panel status <span id="count" class="muted small"></span></h1>
+      <a href="admin.html">Admin</a>
+    </div>
+    <p id="error" class="error" role="alert"></p>
+    <div id="tiles" class="tiles"></div>
+    <button type="button" id="sign-out" class="link">Sign out</button>
+  </main>
+  <script type="module" src="js/status.js"></script>
+</body>
+</html>

@@ -11,6 +11,7 @@ from .config import Config
 from .hub import Hub
 from .providers.maps import Maps
 from .providers.mlb import Mlb
+from .providers.nfl import Nfl
 from .providers.spotify import SpotifyClient
 from .providers.stocks import Stocks
 from .providers.weather import Weather
@@ -26,7 +27,7 @@ def create_app(config=None):
     app.add_middleware(GZipMiddleware, minimum_size=1000)      # pictures shrink a lot
     store = open_store(config)
     providers = {
-        "weather": Weather(), "mlb": Mlb(), "stocks": Stocks(),
+        "weather": Weather(), "mlb": Mlb(), "nfl": Nfl(), "stocks": Stocks(),
         "maps": Maps(style=config.mapbox_style),
         "spotify": SpotifyClient("", "", ""),
     }

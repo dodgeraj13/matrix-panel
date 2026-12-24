@@ -11,6 +11,7 @@ import weather from "./features/weather.js";
 import clock from "./features/clock.js";
 import stocks from "./features/stocks.js";
 import mlb from "./features/mlb.js";
+import nfl from "./features/nfl.js";
 import map from "./features/map.js";
 import text from "./features/text.js";
 import gif from "./features/gif.js";
@@ -25,7 +26,7 @@ import { renderDisplay, setUpDisplay } from "./display.js";
 const GROUPS = [
   ["Music", [spotify, custom]],
   ["Art", [draw, picture, gallery]],
-  ["Info", [weather, clock, stocks, mlb, map]],
+  ["Info", [weather, clock, stocks, mlb, nfl, map]],
   ["General", [text, gif, timer, stopwatch, screensaver]],
   ["Messages", [messages]],
 ];

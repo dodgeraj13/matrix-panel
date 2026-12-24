@@ -25,6 +25,10 @@ TABLE = [{"abbr": "LAD", "wins": 98, "losses": 64, "gb": "-", "favorite": True},
 WEATHER = {"temp": 104, "high": 108, "low": 77, "code": 0, "is_day": True, "humidity": 9,
            "sunrise": "5:48", "sunset": "8:31", "city": "Los Angeles", "updated": 1}
 
+DOWN = dict(GAME, period=3, clock="12:45", possession="away", down="4th & Goal", spot="LAD 2",
+            red_zone=True, timeouts=[0, 3])
+DIVISION = {"title": "NFC WEST", "rows": [dict(TABLE[0], ties=1)] + [TABLE[1]]}
+
 # One or more examples of the data the server sends for each screen.
 SAMPLES = {
     "connecting": [{}], "off": [{}],
@@ -42,6 +46,11 @@ SAMPLES = {
     "mlb": [GAME, dict(GAME, view="final", inning=11), dict(GAME, view="pre"),
             dict(GAME, view="next", table=TABLE), {"view": "none", "note": "NO GAMES", "table": TABLE},
             {"view": "none", "note": "PICK A TEAM"}],
+    "nfl": [{"games": [DOWN]}, {"games": [dict(DOWN, halftime=True), dict(DOWN, period=5, spot="50")]},
+            {"games": [dict(GAME, view="live", period_over=True, timeouts=[None, None])]},
+            {"games": [dict(GAME, view="final", period=5)], "table": DIVISION},
+            {"games": [dict(GAME, view="pre", tbd=True)]}, {"games": [dict(GAME, view="next")]},
+            {"games": [], "table": DIVISION}, {"games": [], "note": "NO GAMES"}, {}],
     "map": [{"error": "SET ADDRESSES"}, {"label": "A very long destination name", "minutes": 75,
                                          "temp": 60, "high": 70, "low": 50, "asset": "g",
                                          "view": "alternate"}],

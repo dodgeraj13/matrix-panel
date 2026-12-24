@@ -10,8 +10,8 @@ A screen has:
 To add one, write a file here and add it to SCREENS.
 """
 
-from . import (clock, gif, map, message, mlb, screensaver, setup, spotify, status, still, stocks,
-               text, timing, weather)
+from . import (clock, gif, map, message, mlb, nfl, screensaver, setup, spotify, status, still,
+               stocks, text, timing, weather)
 
 SCREENS = {
     "connecting": status.Connecting(),
@@ -25,6 +25,7 @@ SCREENS = {
     "clock": clock.Clock(),
     "stocks": stocks.Stocks(),
     "mlb": mlb.Mlb(),
+    "nfl": nfl.Nfl(),
     "map": map.Map(),
     "text": text.Text(),
     "gif": gif.Gif(),
