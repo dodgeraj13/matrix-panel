@@ -4,27 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <title>Draw on my matrix</title>
+  <title>Send to my matrix</title>
   <link rel="stylesheet" href="style.css?v=2">
   <link rel="icon" href="data:,">
 </head>
 <body>
   <main>
     <header><div>
-      <h1 id="title">Draw on a matrix</h1>
+      <h1 id="title">Send to a matrix</h1>
       <p class="muted">What you send shows up on their LED panel.</p>
     </div></header>
-    <div id="studio" hidden>
+    <p id="note" class="muted" role="status"></p>
+    <p id="error" class="error" role="alert"></p>
+
+    <div id="drawing" hidden>
       <nav>
         <button type="button" id="later" class="on">Draw, then send</button>
         <button type="button" id="live">Draw live</button>
       </nav>
       <section class="card" id="pad"></section>
-      <button type="button" class="primary" id="send">Send</button>
+      <p><button type="button" class="primary" id="send">Send drawing</button></p>
     </div>
-    <p id="note" class="muted" role="status"></p>
-    <p id="error" class="error" role="alert"></p>
+
+    <form id="messaging" class="card" hidden>
+      <h2>Send a message</h2>
+      <input id="sender" maxlength="16" placeholder="Your name" autocomplete="nickname">
+      <textarea id="text" rows="2" maxlength="200" placeholder="Message" required></textarea>
+      <button class="primary" id="send-message">Send message</button>
+      <div id="sent" class="list"></div>
+    </form>
   </main>
-  <script type="module" src="js/visit-guest.js"></script>
+  <script type="module" src="js/visit-guest.js?v=2"></script>
 </body>
 </html>

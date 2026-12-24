@@ -1,4 +1,4 @@
-"""Drawing links: someone else draws on your panel, and can do nothing else."""
+"""Guest links: someone else draws or writes to your panel, and can do nothing else."""
 
 import time
 import unittest
@@ -12,9 +12,15 @@ OTHER = bytes((0, 255, 0)) * 4096
 class VisitTests(Base):
     def setUp(self):
         super().setUp()
-        self.token = self.post("/api/visit/link")["token"]
-        self.friend = {"Authorization": "Bearer " + self.token}
+        self.friend = self.link("draw")
         self.poll()                                      # the panel is online
+
+    def link(self, kind):
+        token = self.post("/api/visit/link", {"kind": kind})["links"][kind]
+        return {"Authorization": "Bearer " + token}
+
+    def write(self, text, headers, status=200):
+        return self.post("/api/visit/guest/message", {"sender": "Sam", "text": text}, headers, status)
 
     def draw(self, raw=DRAWING, live=False, headers=None, status=200):
         reply = self.web.put("/api/visit/guest/image?live=%s" % str(live).lower(),
@@ -60,16 +66,17 @@ class VisitTests(Base):
         for path in ("/api/status", "/api/visit", "/api/draw/image", "/api/messages"):
             self.get(path, self.friend, 401)
         self.post("/api/settings", {"mode": "clock"}, self.friend, 401)
-        self.post("/api/visit/link", headers=self.friend, status=401)
+        self.post("/api/visit/link", {"kind": "both"}, self.friend, 401)
         self.draw(headers=A, status=401)                        # and a panel key isn't a link
         self.draw(b"short", status=400)
         self.draw(bytes(12288), status=400)
 
     def test_old_links_stop_working(self):
         self.draw()
-        self.post("/api/visit/link")
+        new = self.link("draw")
         self.draw(status=401)
-        self.post("/api/visit/link", method="delete")
+        self.post("/api/visit/link/draw", method="delete")
+        self.draw(headers=new, status=401)
         self.draw(headers={"Authorization": "Bearer "}, status=401)
         self.assertNotEqual(self.poll()["screen"], "visit")
 
@@ -85,10 +92,59 @@ class VisitTests(Base):
         self.assertEqual(self.poll()["screen"], "clock")          # nothing sneaks back
         self.assertTrue(self.draw()["shown"])
 
+    def test_each_link_does_only_what_it_says(self):
+        writer, both = self.link("messages"), self.link("both")
+        for headers, can in ((self.friend, ["draw"]), (writer, ["messages"]), (both, ["draw", "messages"])):
+            self.assertEqual(self.get("/api/visit/guest", headers).json()["can"], can)
+        self.write("hi", self.friend, status=403)
+        self.draw(headers=writer, status=403)
+        self.draw(headers=both)
+        self.write("hi", both)
+        self.post("/api/visit/link/messages", method="delete")
+        self.write("hi", writer, status=401)
+        self.draw()                                       # the other links still work
+
+    def test_a_message_shows_until_cleared(self):
+        writer = self.link("messages")
+        self.mode("clock")
+        number = self.write("dinner", writer)["id"]
+        doc = self.poll()
+        self.assertEqual((doc["screen"], doc["data"]["from"], doc["data"]["text"]), ("message", "Sam", "dinner"))
+        path = "/api/visit/guest/message/" + number
+        self.assertTrue(self.get(path, writer).json()["waiting"])
+        self.post("/api/messages/inbox/%s/dismiss" % number)
+        self.assertFalse(self.get(path, writer).json()["waiting"])
+        self.assertEqual(self.poll()["screen"], "clock")
+
+    def test_the_newest_thing_wins(self):
+        writer, both = self.link("messages"), self.link("both")
+        self.draw(headers=both)
+        self.write("look", writer)
+        self.assertEqual(self.poll()["screen"], "message")
+        state = self.hub.features["messages"].state(self.hub.panels["one"])
+        state["inbox"][0]["at"] -= 10
+        self.assertEqual(self.poll()["screen"], "visit")
+
+    def test_messages_are_limited_and_respect_do_not_disturb(self):
+        writer = self.link("messages")
+        self.write("   ", writer, status=400)
+        for text in ("one", "two", "three"):
+            self.write(text, writer)
+        self.write("four", writer, status=429)
+        self.post("/api/settings", {"dnd": True})
+        self.write("five", writer, status=409)
+
+    def test_the_first_drawing_links_still_work(self):
+        panel = self.hub.panels["one"]
+        visit = self.hub.features["visit"]
+        visit.state(panel)["links"] = {}
+        visit.state(panel)["token"] = "from-the-first-version"
+        self.draw(headers={"Authorization": "Bearer from-the-first-version"})
+
     def test_links_belong_to_one_panel(self):
         self.draw()
         self.assertNotEqual(self.poll(headers=B)["screen"], "visit")
-        self.assertEqual(self.get("/api/visit", B).json()["token"], "")
+        self.assertEqual(self.get("/api/visit", B).json()["links"], {})
 
 
 if __name__ == "__main__":

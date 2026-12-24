@@ -73,7 +73,7 @@ them. An internet outage with the router still up does nothing.
 | Info | Weather, clock, stocks, MLB, NFL, commute map |
 | General | Text, GIF, timer, stopwatch, screensaver |
 | Messages | Pair two panels, send text or pictures, see whether it was dismissed, unsend |
-| Draw link | A private link (`/draw.html`) that lets someone draw on your panel, live or all at once, and nothing else |
+| Guest links | Private links for other people: drawing only (live or all at once), messages only, or both. They can't control anything else |
 | Do not disturb | One switch that blocks messages and drawings from other people |
 | Always there | Weekly schedule, sleep, night dimming, Wi-Fi setup, fade or slide transitions |
 | Admin (`/admin.html`) | Every panel and its status, adding Pis, keys, the public gallery |

@@ -105,6 +105,12 @@ class Messages(Feature):
         self.changed(panel)
         return True
 
+    def deliver(self, panel, message):
+        """Put a message in this panel's inbox and show it."""
+        state = self.state(panel)
+        state["inbox"] = (state["inbox"] + [message])[-MAX_INBOX:]
+        self.changed(panel)
+
     def routes(self, router):
         @router.get("")
         def status(panel: Panel = Depends(current_panel)):
@@ -177,9 +183,7 @@ class Messages(Feature):
                 raise HTTPException(400, "Write something or pick a picture")
             message = {"id": uuid.uuid4().hex, "from": self.display_name(panel),
                        "from_panel": panel.name, "text": text, "image": picture, "at": int(time.time())}
-            theirs = self.state(other)
-            theirs["inbox"] = (theirs["inbox"] + [message])[-MAX_INBOX:]
-            self.changed(other)
+            self.deliver(other, message)
             state["sent"] = (state["sent"] + [{
                 "id": message["id"], "to": other.name, "to_name": contact["nickname"],
                 "text": text or "(picture)", "at": message["at"], "status": "waiting"}])[-MAX_SENT:]
