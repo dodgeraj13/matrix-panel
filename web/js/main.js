@@ -40,6 +40,7 @@ let timers = [];
 let tick = 0;
 let asked = 0, applied = 0;  // a slow, older status reply must not overwrite a newer one
 let offline = false;       // the refresh loop only clears errors it raised itself
+let switching = null;       // a mode asked for that the server hasn't confirmed yet
 
 const sections = new Map(); // feature id -> {root, view}
 
@@ -56,17 +57,15 @@ export const app = {
   refresh: () => refresh(true),
   /** Open another feature's controls and hand it something. */
   open(id, payload) {
-    show(PAGES.find((f) => f.id === id));
+    go(PAGES.find((f) => f.id === id));
     if (payload !== undefined) sections.get(id).view.receive(payload);
   },
   /** Back to the controls for whatever is on the panel. */
   close() { show(FEATURES.find((f) => f.screen === current()) || spotify); },
 };
 
-/** Is a schedule actually in charge? Then browsing mustn't change the panel. */
-const scheduled = () => !!status && status.schedule.enabled && !status.schedule.empty;
-/** The mode the controls should treat as "on the panel". */
-const current = () => status && (scheduled() ? status.showing : status.settings.mode);
+/** The mode that is on the panel, or about to be. */
+const current = () => switching || (status && status.showing);
 
 function groupOf(feature) {
   return GROUPS.find(([, items]) => items.includes(feature));
@@ -75,13 +74,11 @@ function groupOf(feature) {
 function build(feature) {
   if (!sections.has(feature.id)) {
     const root = el("section", { class: "card" });
-    const bar = el("button", { type: "button", class: "primary", hidden: true,
-                               onclick: () => switchTo(feature) }, "Show " + feature.label + " on the panel");
     const body = el("div", { class: "card-body" });
-    root.append(bar, body);
+    root.append(body);
     body.style.display = "contents";
     $("sections").append(root);
-    sections.set(feature.id, { root, bar, view: feature.create(body, app) });
+    sections.set(feature.id, { root, view: feature.create(body, app) });
   }
   return sections.get(feature.id);
 }
@@ -92,15 +89,22 @@ function show(feature) {
   for (const [id, s] of sections) s.root.hidden = id !== feature.id;
   const [group, items] = groupOf(feature) || [null, []];
   $("tabs").replaceChildren(...(items.length > 1 ? items.map((f) =>
-    button(f.label, () => { show(f); if (f.screen && !scheduled()) switchTo(f); },
-           { class: f === feature ? "on" : "" })) : []));
+    button(f.label, () => go(f), { class: f === feature ? "on" : "" })) : []));
   for (const b of $("groups").children) b.classList.toggle("on", !!group && b.dataset.group === group);
   render();
   attempt(load);
 }
 
-async function switchTo(feature) {
-  await app.send("/settings", { mode: feature.screen });
+/** The person tapped something: open its controls and put it on the panel.
+ * Tapping what's already there changes nothing, so it won't pause a schedule. */
+async function go(feature) {
+  const screen = feature.screen;
+  const change = screen && screen !== current();
+  show(feature);
+  if (!change) return;
+  switching = screen;
+  await app.send("/settings", { mode: screen });
+  if (switching === screen) switching = null;
 }
 
 async function load() {
@@ -113,13 +117,12 @@ async function load() {
 function render() {
   if (!status) return;
   const s = status.settings;
-  $("online").textContent = status.online ? "Panel online" : "Panel offline";
+  $("online").textContent = status.name + (status.online ? " is online" : " is offline");
   const now = FEATURES.find((f) => f.screen === status.showing);
   $("showing").textContent = status.showing === "message" ? "Showing a message"
     : now ? "Showing " + now.label : "Screen off";
   renderBars(status);
   renderDisplay(status);
-  if (open) sections.get(open.id).bar.hidden = !open.screen || current() === open.screen;
   const badge = $("groups").querySelector("[data-group=Messages] .badge");
   badge.hidden = !status.inbox;
   badge.textContent = status.inbox;
@@ -169,7 +172,7 @@ function start() {
 }
 
 for (const [name, items] of GROUPS) {
-  const b = button(name, () => show(items.find((f) => f.screen === current()) || items[0]));
+  const b = button(name, () => go(items.find((f) => f.screen === current()) || items[0]));
   b.dataset.group = name;
   if (name === "Messages") b.append(el("span", { class: "badge", hidden: true }));
   $("groups").append(b);

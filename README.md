@@ -47,7 +47,7 @@ and again to update.
 * **Schedule on:** the time slot for this moment decides. It never changes your
   settings, so switching it off puts you back on your own pick.
 * **Picking something while it's on** pauses it until its next change (or press
-  Resume). Just looking through the controls doesn't.
+  Resume). Tapping any mode or category puts it on the panel.
 * **Sleep** turns the panel off nightly or after a countdown. Picking something
   wakes it for the rest of that night.
 * **Night dimming** caps brightness in a window. Moving the slider overrides it

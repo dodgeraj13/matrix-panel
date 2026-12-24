@@ -5,7 +5,7 @@ import { button, el } from "../ui.js";
 export default {
   id: "picture", label: "Picture", screen: "picture", path: null,
 
-  create(root) {
+  create(root, app) {
     const canvas = el("canvas", { width: 64, height: 64, class: "large", ariaLabel: "Framing" });
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const zoom = el("input", { type: "range", min: 100, max: 500, value: 100, oninput: () => frame() });
@@ -56,8 +56,11 @@ export default {
     for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { drag = null; });
 
     const upload = () => api("/picture/image", { method: "PUT", bytes: bytes() });
-    const send = button("Put it on the panel", () => attempt(async () => { await upload(); edited = false; }),
-                        { class: "primary" });
+    const send = button("Put it on the panel", () => attempt(async () => {
+      await upload();
+      edited = false;
+      await app.send("/settings", { mode: "picture" });   // in case something else took over
+    }), { class: "primary" });
     const save = (scope, label) => button(label, () => attempt(async () => {
       if (edited) await upload();
       edited = false;
