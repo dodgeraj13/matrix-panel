@@ -8,6 +8,7 @@ export function createPad(container, onChange, { send } = {}) {
   const history = [];
   let tool = "brush";
   let last = null;
+  let fence = null;           // the grid square this stroke started in; it can't leave it
 
   const canvas = el("canvas", { width: 64, height: 64, class: "pad", ariaLabel: "Drawing pad" });
   const color = el("input", { type: "color", value: "#5fd4ff", ariaLabel: "Colour" });
@@ -24,13 +25,23 @@ export function createPad(container, onChange, { send } = {}) {
   const remember = () => { history.push(pixels.slice()); if (history.length > 30) history.shift(); };
   const ink = () => tool === "erase" ? [0, 0, 0] : [1, 3, 5].map((i) => parseInt(color.value.slice(i, i + 2), 16));
 
+  // With a grid on, its squares are borders. At 64×64 a square is a single pixel,
+  // so there the grid is only a guide and the whole pad is open.
+  function square(x, y) {
+    const squares = Number(grid.value);
+    const side = squares && squares < 64 ? 64 / squares : 64;
+    const left = x - x % side, top = y - y % side;
+    return { left, top, right: left + side, bottom: top + side };
+  }
+  const inside = (x, y) => x >= fence.left && x < fence.right && y >= fence.top && y < fence.bottom;
+
   function dot(x, y, rgb) {
     const width = Number(size.value);
     const start = -Math.floor((width - 1) / 2);
     for (let dx = start; dx < start + width; dx++) {
       for (let dy = start; dy < start + width; dy++) {
         const px = x + dx, py = y + dy;
-        if (px >= 0 && px < 64 && py >= 0 && py < 64) pixels.set(rgb, (py * 64 + px) * 3);
+        if (inside(px, py)) pixels.set(rgb, (py * 64 + px) * 3);
       }
     }
   }
@@ -47,7 +58,7 @@ export function createPad(container, onChange, { send } = {}) {
     const todo = [[x, y]];
     while (todo.length) {
       const [cx, cy] = todo.pop();
-      if (cx < 0 || cx > 63 || cy < 0 || cy > 63 || at((cy * 64 + cx) * 3) !== from) continue;
+      if (!inside(cx, cy) || at((cy * 64 + cx) * 3) !== from) continue;
       pixels.set(rgb, (cy * 64 + cx) * 3);
       todo.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
     }
@@ -63,6 +74,7 @@ export function createPad(container, onChange, { send } = {}) {
     canvas.setPointerCapture(event.pointerId);
     remember();
     const p = point(event);
+    fence = square(p[0], p[1]);
     if (tool === "fill") { flood(p[0], p[1], ink()); changed(); return; }
     last = p;
     dot(p[0], p[1], ink());
