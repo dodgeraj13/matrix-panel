@@ -2,7 +2,8 @@
 import { paint } from "./api.js";
 import { button, el } from "./ui.js";
 
-export function createPad(container, onChange) {
+/** `send` ({label, run}) is a button shown only in full screen; run() returns what to say. */
+export function createPad(container, onChange, { send } = {}) {
   const pixels = new Uint8Array(64 * 64 * 3);
   const history = [];
   let tool = "brush";
@@ -90,8 +91,40 @@ export function createPad(container, onChange) {
 
   const undo = button("Undo", () => { const p = history.pop(); if (p) { pixels.set(p); changed(); } });
   const clear = button("Clear", () => { remember(); pixels.fill(0); changed(); });
-  container.append(frame, el("div", { class: "row" }, color, ...tools, undo, clear, grid),
-                   el("label", {}, "Brush size", size));
+  // Full screen is a layer over the page, so it also works on iPhone, where Safari
+  // gives web pages no full screen. Computers hide the browser's own bars too.
+  const full = button("Full screen", () => setFull(!box.classList.contains("full")));
+  function setFull(on) {
+    box.classList.toggle("full", on);
+    full.textContent = on ? "Exit full screen" : "Full screen";
+    // Not on touch screens: iPad leaves real full screen on a downward swipe, mid-drawing.
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+  const leave = () => { if (box.classList.contains("full")) setFull(false); };
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") leave(); });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) leave(); });
+
+  let sending = null;
+  if (send) {
+    const note = el("p", { class: "muted small", role: "status" });
+    const go = button(send.label, async () => {
+      go.disabled = true;
+      try { note.textContent = await send.run(); }
+      catch (error) { note.textContent = error.message; }
+      finally { go.disabled = false; }
+    }, { class: "primary" });
+    sending = el("div", { class: "pad-send" }, go, note);
+  }
+
+  const box = el("div", { class: "pad-box" },
+    el("div", { class: "pad-stage" }, frame),
+    el("div", { class: "pad-tools" },
+      el("div", { class: "row" }, color, ...tools, undo, clear, grid, full),
+      el("label", {}, "Brush size", size),
+      sending));
+  container.append(box);
   paint(canvas, pixels);
 
   return {

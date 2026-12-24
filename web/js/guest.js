@@ -4,7 +4,12 @@ import { createPad } from "./pad.js";
 import { el, empty, thumbnail } from "./ui.js";
 
 const $ = (id) => document.getElementById(id);
-const pad = createPad($("pad"), () => {});
+async function share() {
+  await api("/guest/gallery", { method: "POST", bytes: pad.bytes() });
+  await load();
+  return "Shared";
+}
+const pad = createPad($("pad"), () => {}, { send: { label: "Share to the public gallery", run: share } });
 
 async function load() {
   const { items } = await api("/guest/gallery");
@@ -15,9 +20,7 @@ async function load() {
 }
 
 $("share").addEventListener("click", () => attempt(async () => {
-  await api("/guest/gallery", { method: "POST", bytes: pad.bytes() });
-  $("share").textContent = "Shared";
+  $("share").textContent = await share();
   setTimeout(() => { $("share").textContent = "Share to the public gallery"; }, 2500);
-  await load();
 }));
 attempt(load);

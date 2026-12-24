@@ -22,6 +22,7 @@ const say = (text) => { $("note").textContent = text; };
 async function put(isLive, bytes) {
   const reply = await api("/visit/guest/image?live=" + isLive, { method: "PUT", bytes, auth: token() });
   say(reply.note);
+  return reply.note;
 }
 
 // One upload at a time; strokes made meanwhile go in the next one.
@@ -37,7 +38,8 @@ async function stream() {
   sending = false;
 }
 
-const pad = createPad($("pad"), () => { dirty = true; if (live) stream(); });
+const pad = createPad($("pad"), () => { dirty = true; if (live) stream(); },
+                      { send: { label: "Send drawing", run: () => put(false, pad.bytes()) } });
 const framer = createFramer();
 $("framer").append(...framer.nodes);
 
