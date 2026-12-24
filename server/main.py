@@ -21,6 +21,16 @@ from .store import open_store
 WEB_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web")
 
 
+class FreshFiles(StaticFiles):
+    """The web page's files. Browsers must ask whether theirs is still current,
+    so an update shows up on the next load instead of whenever their copy ages."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app(config=None):
     config = config or Config()
     app = FastAPI(title="Matrix panel", docs_url=None, redoc_url=None, openapi_url=None)
@@ -48,5 +58,5 @@ def create_app(config=None):
     for feature in hub.features.values():
         app.include_router(feature.router)
     app.include_router(hub.features["gallery"].guest_router)
-    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
+    app.mount("/", FreshFiles(directory=WEB_DIR, html=True), name="web")
     return app

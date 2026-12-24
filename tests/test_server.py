@@ -133,6 +133,13 @@ class Base(unittest.TestCase):
 
 
 class CoreTests(Base):
+    def test_browsers_must_check_for_a_newer_page(self):
+        for path in ("/", "/js/main.js"):
+            first = self.web.get(path)
+            self.assertEqual(first.headers["cache-control"], "no-cache")
+            again = self.web.get(path, headers={"If-None-Match": first.headers["etag"]})
+            self.assertEqual(again.status_code, 304)        # unchanged files aren't resent
+
     def test_needs_a_real_key(self):
         for env in ({}, {"PANEL_KEYS": "main:short"}, {"PANEL_KEYS": "public:" + KEY_A}):
             with self.assertRaises(RuntimeError):
