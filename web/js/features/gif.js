@@ -1,5 +1,5 @@
 import { api, attempt } from "../api.js";
-import { el } from "../ui.js";
+import { button, el } from "../ui.js";
 
 export default {
   id: "gif", label: "GIF", screen: "gif",
@@ -13,7 +13,16 @@ export default {
       file.value = "";
       await app.refresh();
     }) });
-    root.append(info, el("label", {}, "Choose a GIF (under 6 MB)", file));
+    const save = (scope, label) => {
+      const b = button(label, () => attempt(async () => {
+        await api("/gallery", { method: "POST", json: { source: "gif", scope } });
+        b.textContent = "Saved";
+        setTimeout(() => { b.textContent = label; }, 2000);
+      }));
+      return b;
+    };
+    root.append(info, el("label", {}, "Choose a GIF (under 6 MB)", file),
+                el("div", { class: "row" }, save("mine", "Save to my gallery"), save("public", "Share publicly")));
     return {
       update(data) { info.textContent = data.frames ? `A GIF with ${data.frames} frames is loaded.` : "No GIF yet."; },
     };

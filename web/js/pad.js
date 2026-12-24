@@ -75,9 +75,22 @@ export function createPad(container, onChange) {
   });
   for (const type of ["pointerup", "pointercancel"]) canvas.addEventListener(type, () => { last = null; });
 
+  // Lines between the pixels, only on screen. Remembered on this device.
+  const frame = el("div", { class: "pad-frame" }, canvas);
+  const grid = button("Grid", () => showGrid(!frame.classList.contains("grid")));
+  function showGrid(on) {
+    frame.classList.toggle("grid", on);
+    grid.classList.toggle("on", on);
+    grid.setAttribute("aria-pressed", on);
+    try { localStorage.setItem("pad-grid", on ? "1" : ""); } catch {}
+  }
+  let saved = "";
+  try { saved = localStorage.getItem("pad-grid"); } catch {}
+  showGrid(!!saved);
+
   const undo = button("Undo", () => { const p = history.pop(); if (p) { pixels.set(p); changed(); } });
   const clear = button("Clear", () => { remember(); pixels.fill(0); changed(); });
-  container.append(canvas, el("div", { class: "row" }, color, ...tools, undo, clear),
+  container.append(frame, el("div", { class: "row" }, color, ...tools, undo, clear, grid),
                    el("label", {}, "Brush size", size));
   paint(canvas, pixels);
 

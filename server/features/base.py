@@ -60,8 +60,19 @@ class Feature:
         """A panel is being removed: drop anything others hold about it."""
 
 
+async def read_body(request: Request, limit, status, message):
+    """The upload, giving up as soon as it's too big instead of holding all of it."""
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > limit:
+            raise HTTPException(status, message)
+    return bytes(body)
+
+
 async def read_pixels(request: Request):
-    body = await request.body()
+    wrong = "A picture is %d bytes (64x64 RGB)" % FRAME_BYTES
+    body = await read_body(request, FRAME_BYTES, 400, wrong)
     if len(body) != FRAME_BYTES:
-        raise HTTPException(400, "A picture is %d bytes (64x64 RGB)" % FRAME_BYTES)
+        raise HTTPException(400, wrong)
     return body

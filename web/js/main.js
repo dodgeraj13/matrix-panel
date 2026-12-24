@@ -121,7 +121,7 @@ function render() {
   $("online").textContent = status.name + (status.online ? " is online" : " is offline");
   const now = FEATURES.find((f) => f.screen === status.showing);
   $("showing").textContent = status.showing === "message" ? "Showing a message"
-    : status.showing === "visit" ? "Showing a drawing from your link"
+    : status.showing === "visit" ? "Showing something from your link"
     : now ? "Showing " + now.label : "Screen off";
   set($("dnd-on"), s.dnd);
   renderBars(status);

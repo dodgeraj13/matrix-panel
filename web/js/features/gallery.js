@@ -22,9 +22,9 @@ export default {
       const base = "/gallery/" + scope + "/" + item.id;
       return el("figure", {},
         thumbnail(picture),
-        el("small", {}, item.by || ""),
+        el("small", {}, (item.kind === "gif" ? "GIF " : "") + (item.by || "")),
         button("Show", () => app.send(base + "/show")),
-        button("Edit", () => app.open("draw", picture)),
+        item.kind === "gif" ? null : button("Edit", () => app.open("draw", picture)),
         button("Delete", () => {
           if (scope === "public" && !confirm("Delete this for everyone?")) return;
           app.send(base, undefined, "DELETE");
@@ -43,7 +43,7 @@ export default {
           const cards = await Promise.all(items.map(card));
           if (shown !== scope) return;
           grid.replaceChildren(...cards);
-          if (!cards.length) grid.replaceChildren(empty("Empty. Save a drawing or picture to it."));
+          if (!cards.length) grid.replaceChildren(empty("Empty. Save a drawing, picture or GIF to it."));
         }));
       },
     };

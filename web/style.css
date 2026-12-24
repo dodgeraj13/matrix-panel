@@ -19,6 +19,15 @@ canvas { image-rendering: pixelated; background: #000; border: 1px solid var(--l
 #preview { width: 128px; height: 128px; }
 .pad, .large { width: 100%; aspect-ratio: 1; }
 .pad { touch-action: none; cursor: crosshair; }
+.pad-frame { position: relative; }
+.pad-frame .pad { display: block; }
+.pad-frame.grid::after {
+  content: ""; position: absolute; inset: 1px; pointer-events: none;
+  background-image: linear-gradient(to right, rgba(255, 255, 255, .2) 1px, transparent 1px),
+                    linear-gradient(to bottom, rgba(255, 255, 255, .2) 1px, transparent 1px);
+  background-size: calc(100% / 64) calc(100% / 64);
+}
+img.large { object-fit: contain; image-rendering: pixelated; cursor: default; touch-action: auto; }
 .large { touch-action: none; cursor: move; }
 .card {
   display: flex; flex-direction: column; gap: 10px; background: var(--card);

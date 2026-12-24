@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <title>Send to my matrix</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <link rel="icon" href="data:,">
 </head>
 <body>
@@ -14,31 +14,56 @@
       <h1 id="title">Send to a matrix</h1>
       <p class="muted">What you send shows up on their LED panel.</p>
     </div></header>
-    <p id="note" class="muted" role="status"></p>
-    <p id="error" class="error" role="alert"></p>
 
-    <div id="drawing" hidden>
-      <nav>
-        <button type="button" id="later" class="on">Draw, then send</button>
-        <button type="button" id="live">Draw live</button>
+    <div id="studio" hidden>
+      <nav id="kinds">
+        <button type="button" data-kind="drawing" class="on">Draw</button>
+        <button type="button" data-kind="picture">Picture</button>
+        <button type="button" data-kind="gif">GIF</button>
+        <button type="button" data-kind="message">Message</button>
       </nav>
-      <section class="card" id="pad"></section>
-      <p><button type="button" class="primary" id="send">Send drawing</button></p>
-      <p class="row">
-        <button type="button" id="save-mine">Save to their gallery</button>
-        <button type="button" id="save-public">Share to public gallery</button>
-      </p>
-      <p class="muted">Saving keeps a copy without putting it on their panel. Everyone can see the public gallery.</p>
+
+      <div data-panel="drawing">
+        <nav>
+          <button type="button" id="later" class="on">Draw, then send</button>
+          <button type="button" id="live">Draw live</button>
+        </nav>
+        <section class="card" id="pad"></section>
+        <p><button type="button" class="primary" data-send="drawing">Send drawing</button></p>
+      </div>
+
+      <div data-panel="picture" hidden>
+        <section class="card" id="framer"></section>
+        <p><button type="button" class="primary" data-send="picture">Send picture</button></p>
+      </div>
+
+      <div data-panel="gif" hidden>
+        <section class="card">
+          <label>Choose a GIF (under 6 MB) <input id="gif-file" type="file" accept="image/gif"></label>
+          <img id="gif-preview" class="large" alt="The GIF you chose" hidden>
+        </section>
+        <p><button type="button" class="primary" data-send="gif">Send GIF</button></p>
+      </div>
+
+      <div id="saving">
+        <p class="row">
+          <button type="button" data-save="mine">Save to their gallery</button>
+          <button type="button" data-save="public">Share to public gallery</button>
+        </p>
+        <p class="muted small">Saving keeps a copy without putting it on their panel. Everyone can see the public gallery.</p>
+      </div>
+
+      <form data-panel="message" class="card" hidden>
+        <input id="sender" maxlength="16" placeholder="Your name" autocomplete="nickname">
+        <textarea id="text" rows="2" maxlength="200" placeholder="Message" required></textarea>
+        <button class="primary" id="send-message">Send message</button>
+        <div id="sent" class="list"></div>
+      </form>
     </div>
 
-    <form id="messaging" class="card" hidden>
-      <h2>Send a message</h2>
-      <input id="sender" maxlength="16" placeholder="Your name" autocomplete="nickname">
-      <textarea id="text" rows="2" maxlength="200" placeholder="Message" required></textarea>
-      <button class="primary" id="send-message">Send message</button>
-      <div id="sent" class="list"></div>
-    </form>
+    <p id="note" class="muted" role="status"></p>
+    <p id="error" class="error" role="alert"></p>
   </main>
-  <script type="module" src="js/visit-guest.js?v=2"></script>
+  <script type="module" src="js/visit-guest.js?v=3"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@ from .base import Feature, read_pixels
 
 GIF_MAX_UPLOAD = 6_000_000
 GIF_MAX_FRAMES = 100
+GIF_MAX_SOURCE_FRAMES = 1500     # decoding is per frame, so a huge one would tie up the server
 
 
 class StillImage(Feature):
@@ -62,6 +63,8 @@ def decode_gif(body):
     if source.width * source.height > 4_000_000:
         raise ValueError("too large")
     total = getattr(source, "n_frames", 1)
+    if total > GIF_MAX_SOURCE_FRAMES:
+        raise ValueError("too long")
     step = max(1, -(-total // GIF_MAX_FRAMES))       # skip frames if it's very long
     frames, durations = [], []
     for index in range(total):
@@ -85,6 +88,10 @@ class Gif(Feature):
     name = screen = "gif"
     defaults = {"frames": None, "durations": []}
 
+    def set(self, panel, frames, durations):
+        state = self.state(panel)
+        state["frames"], state["durations"] = base64.b64encode(frames).decode(), durations
+
     def data(self, panel):
         state = self.state(panel)
         if not state["frames"]:
@@ -105,7 +112,6 @@ class Gif(Feature):
                 frames, durations = await asyncio.to_thread(decode_gif, body)
             except Exception:
                 raise HTTPException(400, "That file couldn't be read as a GIF")
-            state = self.state(panel)
-            state["frames"], state["durations"] = base64.b64encode(frames).decode(), durations
+            self.set(panel, frames, durations)
             self.changed(panel)
             return {"ok": True, "frames": len(durations)}

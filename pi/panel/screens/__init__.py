@@ -11,7 +11,8 @@ To add one, write a file here and add it to SCREENS.
 """
 
 from . import (clock, gif, map, message, mlb, nfl, screensaver, setup, spotify, status, still,
-               stocks, text, timing, weather)
+               stocks, text, timing, visit,
+               weather)
 
 SCREENS = {
     "connecting": status.Connecting(),
@@ -20,7 +21,7 @@ SCREENS = {
     "spotify": spotify.Spotify(),
     "custom": still.Still("custom", missing="ALBUM"),
     "draw": still.Still("draw", fade=False),
-    "visit": still.Still("visit", fade=False),
+    "visit": visit.Visit(),
     "picture": still.Still("picture", missing="PICTURE"),
     "weather": weather.Weather(),
     "clock": clock.Clock(),

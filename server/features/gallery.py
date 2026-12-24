@@ -1,5 +1,6 @@
-"""Saved pictures: a private gallery per panel and one public gallery shared by
-all of them. Anyone can add to the public one from the guest drawing page."""
+"""Saved pictures and GIFs: a private gallery per panel and one public gallery
+shared by all of them. Anyone can add to the public one from the guest drawing
+page."""
 
 import base64
 import time
@@ -10,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from ..auth import current_panel
-from ..panel import Panel, asset_id
+from ..panel import FRAME_BYTES, Panel, asset_id
 from .base import Feature, read_pixels
 
 PRIVATE_MAX = 40
@@ -20,7 +21,7 @@ GUEST_PER_10_MIN = 30     # and this many from everyone together
 
 
 class Save(BaseModel):
-    source: Literal["draw", "picture"] = "draw"
+    source: Literal["draw", "picture", "gif"] = "draw"
     scope: Literal["mine", "public"] = "mine"
 
 
@@ -48,7 +49,16 @@ class Gallery(Feature):
             return self.state(panel)["items"]
         raise HTTPException(404, "No such gallery")
 
+    @staticmethod
+    def _frames_name(panel, scope, number):
+        """A GIF's frames are saved on their own, so changing a gallery stays cheap."""
+        return "%s:gif-%s" % ("public" if scope == "public" else panel.name, number)
+
     def store(self, panel, scope, items):
+        kept = {i["id"] for i in items}
+        for item in self.items(panel, scope):
+            if item["kind"] == "gif" and item["id"] not in kept:
+                self.hub.store.delete(self._frames_name(panel, scope, item["id"]))
         if scope == "public":
             self._public = items
             self.hub.store.save("public:gallery", {"items": items})
@@ -56,21 +66,38 @@ class Gallery(Feature):
             self.state(panel)["items"] = items
             panel.save(self.name)
 
-    def find(self, panel, scope, number):
+    def animation(self, panel, scope, number):
+        """(item, all of its frames)."""
         for item in self.items(panel, scope):
             if item["id"] == number:
-                return base64.b64decode(item["data"])
+                saved = item if item["kind"] != "gif" else \
+                    self.hub.store.load(self._frames_name(panel, scope, number))
+                return item, base64.b64decode(saved["data"])
         raise HTTPException(404, "No such picture")
 
-    def add(self, panel, scope, raw, kind, by):
+    def find(self, panel, scope, number):
+        """A still of it: a GIF's first frame."""
+        return self.animation(panel, scope, number)[1][:FRAME_BYTES]
+
+    def add(self, panel, scope, raw, kind, by, durations=None):
         number = asset_id(raw)
         items = [i for i in self.items(panel, scope) if i["id"] != number]
         if len(items) >= (PUBLIC_MAX if scope == "public" else PRIVATE_MAX):
             raise HTTPException(409, "That gallery is full, delete something first")
-        items.append({"id": number, "kind": kind, "by": by, "at": int(time.time()),
-                      "data": base64.b64encode(raw).decode()})
-        self.store(panel, scope, items)
+        item = {"id": number, "kind": kind, "by": by, "at": int(time.time())}
+        data = base64.b64encode(raw).decode()
+        if kind == "gif":
+            item["durations"] = durations
+            self.hub.store.save(self._frames_name(panel, scope, number), {"data": data})
+        else:
+            item["data"] = data
+        self.store(panel, scope, items + [item])
         return number
+
+    def forget(self, panel):
+        for item in self.state(panel)["items"]:
+            if item["kind"] == "gif":
+                self.hub.store.delete(self._frames_name(panel, "mine", item["id"]))
 
     @staticmethod
     def listing(items):
@@ -84,10 +111,17 @@ class Gallery(Feature):
 
         @router.post("")
         def save(request: Save, panel: Panel = Depends(current_panel)):
-            raw = self.hub.features[request.source].raw(panel)
+            by = self.hub.features["messages"].display_name(panel)
+            source = self.hub.features[request.source]
+            if request.source == "gif":
+                state = source.state(panel)
+                if not state["frames"]:
+                    raise HTTPException(400, "There's nothing to save yet")
+                frames = base64.b64decode(state["frames"])
+                return {"id": self.add(panel, request.scope, frames, "gif", by, state["durations"])}
+            raw = source.raw(panel)
             if raw is None:
                 raise HTTPException(400, "There's nothing to save yet")
-            by = self.hub.features["messages"].display_name(panel)
             kind = "drawing" if request.source == "draw" else "picture"
             return {"id": self.add(panel, request.scope, raw, kind, by)}
 
@@ -97,10 +131,15 @@ class Gallery(Feature):
 
         @router.post("/{scope}/{number}/show")
         async def show(scope: str, number: str, panel: Panel = Depends(current_panel)):
-            picture = self.hub.features["picture"]
-            picture.set(panel, self.find(panel, scope, number))
-            panel.save(picture.name)
-            self.hub.pick(panel, "picture")
+            item, raw = self.animation(panel, scope, number)
+            if item["kind"] == "gif":
+                target = self.hub.features["gif"]
+                target.set(panel, raw, item["durations"])
+            else:
+                target = self.hub.features["picture"]
+                target.set(panel, raw)
+            panel.save(target.name)
+            self.hub.pick(panel, target.name)
             await self.hub.refresh(panel)
             panel.wake()
             return {"ok": True}
